@@ -684,3 +684,8 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
  .ws-stat b{font-size:18px}
  .ws-status{font-size:13px}
 }
+
+/* Farbfluss v69: einzelne Schichten als eigenständige Füllsegmente */
+.ws-segment{flex-basis:25%;min-height:0;transition:filter .12s}
+.ws-tube{cursor:pointer}
+.ws-tube:active .ws-glass{filter:brightness(1.18)}
