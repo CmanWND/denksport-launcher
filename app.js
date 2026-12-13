@@ -102,6 +102,9 @@ function homePage(){if(typeof activeGameCleanup==="function"){activeGameCleanup(
 grid.addEventListener("click",e=>{const b=e.target.closest("[data-game]");if(b)openGame(b.dataset.game);});
 $("#categoryFilters").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(!b)return;activeCategory=b.dataset.category;renderFilters();render();});
 $("#gameSearch").addEventListener("input",e=>{gameSearch=e.target.value;render();});
+const searchControl=$("#searchControl"),searchToggle=$("#toggleGameSearch"),searchInput=$("#gameSearch");
+searchToggle.addEventListener("click",()=>{const open=searchInput.hidden;searchInput.hidden=!open;searchControl.classList.toggle("expanded",open);searchToggle.setAttribute("aria-expanded",String(open));searchToggle.setAttribute("aria-label",open?"Spielsuche schließen":"Spielsuche öffnen");if(open)searchInput.focus();});
+searchInput.addEventListener("keydown",e=>{if(e.key==="Escape"){searchInput.value="";gameSearch="";render();searchInput.hidden=true;searchControl.classList.remove("expanded");searchToggle.setAttribute("aria-expanded","false");searchToggle.setAttribute("aria-label","Spielsuche öffnen");searchToggle.focus();}});
 $("#recentGames").addEventListener("click",e=>{const b=e.target.closest("[data-recent-game]");if(b)openGame(b.dataset.recentGame);});
 $("#difficulty").value=localStorage.getItem("denkspiel_difficulty")||"normal";$("#difficulty").addEventListener("change",e=>localStorage.setItem("denkspiel_difficulty",e.target.value));
 $("#challengeGrid").addEventListener("click",e=>{const b=e.target.closest("[data-challenge]");if(!b||b.disabled)return;const c=challenges.find(x=>x.id===b.dataset.challenge);if(c)openGame(c.game,c.id);});
@@ -115,7 +118,7 @@ if("serviceWorker"in navigator&&location.protocol.startsWith("http")){
  navigator.serviceWorker.addEventListener("controllerchange",()=>{
   if(!refreshing){refreshing=true;location.reload();}
  });
- navigator.serviceWorker.register("./sw.js?v=62",{updateViaCache:"none"}).then(reg=>{
+ navigator.serviceWorker.register("./sw.js?v=63",{updateViaCache:"none"}).then(reg=>{
   reg.update().catch(()=>{});
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   reg.addEventListener("updatefound",()=>{
