@@ -368,3 +368,23 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .lp-actions button{flex:1;min-width:145px}
 .lock-face.unlocked .lock-cylinder{transform:rotate(90deg)!important}
 @media(max-width:520px){.lp-instructions{font-size:8px}.lock-visual{gap:12px}.lock-face{width:150px;height:150px}.lock-cylinder{inset:28px}.lock-readout{min-width:135px;max-width:100%;flex:1}.lp-stats{gap:2px}.lp-stats span{font-size:8px}}
+
+
+/* Terminal lockout interstitial */
+.wt-screen{position:relative}
+.wt-disabled{pointer-events:none;opacity:.38}
+.wt-lockout{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:16px;background:#080d0beF;backdrop-filter:blur(3px);animation:wt-lockin .22s ease-out}
+.wt-lockout.hidden{display:none!important}
+.wt-lockout-panel{width:min(100%,390px);padding:24px 18px;border:2px solid #a34a3d;background:linear-gradient(145deg,#271512,#100d0c);box-shadow:0 0 35px #d33b2840;text-align:center;color:#f1b3a4}
+.wt-lockout-icon{font-size:38px;color:#ed6b53;margin-bottom:8px}
+.wt-lockout-panel strong,.wt-lockout-panel span,.wt-lockout-panel small{display:block;letter-spacing:.13em}
+.wt-lockout-panel strong{font-size:20px;color:#ff7968}
+.wt-lockout-panel span{margin-top:7px;font-size:9px;color:#c47c6d}
+.wt-lockout-panel p{margin:18px 0;color:#e5c1b6;font-size:12px;line-height:1.5}
+.wt-lockout-panel small{font-size:9px;color:#f2a18e;animation:wt-blink 1s steps(2,end) infinite}
+@keyframes wt-lockin{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+@keyframes wt-blink{50%{opacity:.35}}
+/* Lockpicking: a short initial turn ends at a tactile obstruction */
+.lock-cylinder{transition:transform .09s linear}
+.lock-face.jammed{filter:drop-shadow(0 0 10px #d76b43)}
+.lp-turn{touch-action:none;-webkit-user-select:none;user-select:none}
