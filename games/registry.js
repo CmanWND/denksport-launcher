@@ -687,18 +687,92 @@ const waterSort=make("waterSort","Farbfluss","Logik","🧪","#426078","Sortiere 
  root.querySelector("#wsRestart").onclick=()=>{if(!locked)start();};
  start();
 });
-const blockPuzzle=make("blockPuzzle","Blockwerk","Logik","▦","#526044","Platziere Formen, vervollständige Reihen und Spalten und halte das Feld frei.",(root,{finish})=>{
- shell(root,"Blockwerk","Wähle eine Form und tippe auf das Feld, um sie zu platzieren. Volle Reihen und Spalten verschwinden. Das Spiel endet, wenn keine Form mehr passt.",'<div class="bp-meta">PUNKTE <b id="bpScore">0</b> · BESTE RUNDE <b id="bpRound">1</b></div><div class="bp-board" id="bpBoard"></div><div class="bp-pieces" id="bpPieces"></div><p class="game-status" id="bpStatus">Wähle eine Form.</p>');
- const N=8,shapes=[[[0,0]],[[0,0],[0,1]],[[0,0],[1,0]],[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],[[0,0],[1,0],[1,1]],[[0,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]],[[0,1],[1,0],[1,1],[1,2]],[[0,0],[0,1],[1,0],[1,1]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,2]],[[0,0],[1,0],[2,0],[3,0]],[[0,0],[0,1],[0,2],[0,3]],[[0,0],[1,0],[2,0],[1,1],[1,2]]];
- let cells=Array.from({length:N},()=>Array(N).fill(0)),pieces=[],selected=-1,score=0,round=1,locked=false;
+const blockPuzzle=make("blockPuzzle","Blockwerk","Logik","▦","#526044","Greife Formen und ziehe sie direkt auf das Spielfeld.",(root,{finish})=>{
+ shell(root,"Blockwerk","Greife eine der drei Formen und ziehe sie auf das Raster. Volle Reihen und Spalten verschwinden.",'<div class="bp-meta">PUNKTE <b id="bpScore">0</b> · RUNDE <b id="bpRound">1</b></div><div class="bp-board-wrap"><div class="bp-board" id="bpBoard" role="grid" aria-label="8 mal 8 Spielfeld"></div></div><div class="bp-tray-label">FORMEN ZUM EINSETZEN</div><div class="bp-pieces" id="bpPieces"></div><p class="game-status" id="bpStatus">Ziehe eine Form auf das Spielfeld.</p><button class="secondary" id="bpCancel" type="button">Auswahl aufheben</button>');
+ const N=8;
+ const shapes=[[[0,0]],[[0,0],[0,1]],[[0,0],[1,0]],[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],[[0,0],[1,0],[1,1]],[[0,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]],[[0,1],[1,0],[1,1],[1,2]],[[0,0],[0,1],[1,0],[1,1]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,2]],[[0,0],[1,0],[2,0],[3,0]],[[0,0],[0,1],[0,2],[0,3]],[[0,0],[1,0],[2,0],[1,1],[1,2]]];
+ let cells=Array.from({length:N},()=>Array(N).fill(0)),pieces=[],selected=-1,score=0,round=1,locked=false,dragging=-1,ghost=null;
  const board=root.querySelector("#bpBoard"),tray=root.querySelector("#bpPieces"),status=root.querySelector("#bpStatus");
  const pick=a=>a[Math.floor(Math.random()*a.length)];
- function newPieces(){pieces=Array.from({length:3},()=>pick(shapes));selected=-1;renderPieces();}
+ const dims=shape=>({h:Math.max(...shape.map(p=>p[0]))+1,w:Math.max(...shape.map(p=>p[1]))+1});
+ function newPieces(){pieces=Array.from({length:3},()=>pick(shapes).map(p=>[...p]));selected=-1;renderPieces();}
  function canPlace(shape,y,x){return shape.every(([dy,dx])=>y+dy<N&&x+dx<N&&!cells[y+dy][x+dx]);}
  function fitsAny(){return pieces.some(shape=>shape&&shape.some(([dy,dx])=>{for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(canPlace(shape,y,x))return true;return false;}));}
- function render(){board.innerHTML=cells.flatMap((row,y)=>row.map((v,x)=>'<button type="button" class="bp-cell '+(v?"occupied":"")+'" data-y="'+y+'" data-x="'+x+'"></button>')).join("");board.querySelectorAll("button").forEach(b=>b.onclick=()=>place(+b.dataset.y,+b.dataset.x));root.querySelector("#bpScore").textContent=score;root.querySelector("#bpRound").textContent=round;}
- function renderPieces(){tray.innerHTML=pieces.map((shape,i)=>'<button type="button" class="bp-piece '+(selected===i?"selected":"")+'" data-piece="'+i+'" '+(!shape?"disabled":"")+'><span class="bp-mini">'+(shape||[]).map(([y,x])=>'<i style="grid-row:'+(y+1)+';grid-column:'+(x+1)+'"></i>').join("")+'</span></button>').join("");tray.querySelectorAll("button").forEach(b=>b.onclick=()=>{selected=+b.dataset.piece;renderPieces();status.textContent="Form ausgewählt. Tippe auf das Feld.";});}
- function place(y,x){if(locked||selected<0||!pieces[selected])return;const shape=pieces[selected];if(!canPlace(shape,y,x)){status.textContent="Dort passt die Form nicht hin.";return;}shape.forEach(([dy,dx])=>cells[y+dy][x+dx]=1);score+=shape.length*5;pieces[selected]=null;let clearRows=[];for(let r=0;r<N;r++)if(cells[r].every(Boolean))clearRows.push(r);let clearCols=[];for(let c=0;c<N;c++)if(cells.every(row=>row[c]))clearCols.push(c);clearRows.forEach(r=>cells[r].fill(0));clearCols.forEach(c=>cells.forEach(row=>row[c]=0));score+=(clearRows.length+clearCols.length)*N*10;if(clearRows.length||clearCols.length)status.textContent="Linien entfernt: "+(clearRows.length+clearCols.length)+" · Stark!";else status.textContent="Form platziert.";if(pieces.every(p=>!p))newPieces();render();if(!fitsAny()){locked=true;status.textContent="Kein Zug mehr möglich · "+score+" Punkte. Neues Feld folgt …";finish(score);setTimeout(()=>{cells=Array.from({length:N},()=>Array(N).fill(0));score=0;round++;locked=false;newPieces();render();status.textContent="Neues Spielfeld – weiter geht's!";},1100);}}
+ function render(){
+  board.innerHTML="";
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+   const cell=document.createElement("div");cell.className="bp-cell"+(cells[y][x]?" occupied":"");cell.dataset.y=y;cell.dataset.x=x;cell.setAttribute("role","gridcell");board.appendChild(cell);
+  }
+  root.querySelector("#bpScore").textContent=score;root.querySelector("#bpRound").textContent=round;
+ }
+ function renderPieces(){
+  tray.innerHTML="";
+  pieces.forEach((shape,i)=>{
+   const b=document.createElement("button");b.type="button";b.className="bp-piece"+(selected===i?" selected":"");b.dataset.piece=i;b.disabled=!shape;
+   if(shape){
+    const d=dims(shape),mini=document.createElement("span");mini.className="bp-mini";mini.style.setProperty("--piece-w",d.w);mini.style.setProperty("--piece-h",d.h);
+    for(let y=0;y<d.h;y++)for(let x=0;x<d.w;x++){const block=document.createElement("i");if(shape.some(p=>p[0]===y&&p[1]===x))block.className="filled";mini.appendChild(block);}
+    b.appendChild(mini);
+    const hint=document.createElement("small");hint.textContent="Ziehen";b.appendChild(hint);
+   }else{b.classList.add("used");b.textContent="Eingesetzt";}
+   tray.appendChild(b);
+  });
+ }
+ function clearPreview(){board.querySelectorAll(".bp-cell.preview,.bp-cell.invalid").forEach(c=>c.classList.remove("preview","invalid"));}
+ function showPreview(y,x,shape){
+  clearPreview();if(!shape)return;
+  const valid=canPlace(shape,y,x);
+  shape.forEach(([dy,dx])=>{const cell=board.querySelector('.bp-cell[data-y="'+(y+dy)+'"][data-x="'+(x+dx)+'"]');if(cell)cell.classList.add(valid?"preview":"invalid");});
+ }
+ function makeGhost(index,x,y){
+  if(ghost)ghost.remove();
+  const shape=pieces[index];if(!shape)return;
+  const d=dims(shape);ghost=document.createElement("div");ghost.className="bp-drag-ghost";ghost.style.setProperty("--piece-w",d.w);ghost.style.setProperty("--piece-h",d.h);
+  for(let yy=0;yy<d.h;yy++)for(let xx=0;xx<d.w;xx++){const block=document.createElement("i");if(shape.some(p=>p[0]===yy&&p[1]===xx))block.className="filled";ghost.appendChild(block);}
+  document.body.appendChild(ghost);moveGhost(x,y);
+ }
+ function moveGhost(x,y){if(ghost){ghost.style.left=x+"px";ghost.style.top=y+"px";}}
+ function endDrag(x,y){
+  if(dragging<0)return;
+  const index=dragging;dragging=-1;
+  if(ghost){ghost.remove();ghost=null;}
+  const target=document.elementFromPoint(x,y),cell=target&&target.closest?target.closest(".bp-cell"):null;
+  clearPreview();
+  if(cell&&board.contains(cell)){selected=index;place(Number(cell.dataset.y),Number(cell.dataset.x));}
+  else{selected=-1;renderPieces();status.textContent="Form nicht abgelegt. Ziehe sie direkt auf ein freies Feld.";}
+ }
+ tray.addEventListener("pointerdown",e=>{
+  const button=e.target.closest(".bp-piece");if(!button||button.disabled||locked)return;
+  e.preventDefault();const index=Number(button.dataset.piece);dragging=index;selected=index;
+  makeGhost(index,e.clientX,e.clientY);button.classList.add("dragging");
+  status.textContent="Ziehe die Form auf ein freies Feld.";
+ });
+ document.addEventListener("pointermove",e=>{
+  if(dragging<0)return;e.preventDefault();moveGhost(e.clientX,e.clientY);
+  const target=document.elementFromPoint(e.clientX,e.clientY),cell=target&&target.closest?target.closest(".bp-cell"):null;
+  if(cell&&board.contains(cell))showPreview(Number(cell.dataset.y),Number(cell.dataset.x),pieces[dragging]);else clearPreview();
+ },{passive:false});
+ document.addEventListener("pointerup",e=>{
+  if(dragging<0)return;tray.querySelectorAll(".bp-piece").forEach(b=>b.classList.remove("dragging"));endDrag(e.clientX,e.clientY);
+ });
+ document.addEventListener("pointercancel",()=>{if(dragging>=0){dragging=-1;if(ghost){ghost.remove();ghost=null;}clearPreview();renderPieces();}});
+ function place(y,x){
+  if(locked||selected<0||!pieces[selected])return;
+  const shape=pieces[selected];if(!canPlace(shape,y,x)){status.textContent="Dort passt die Form nicht hin.";selected=-1;renderPieces();return;}
+  shape.forEach(([dy,dx])=>cells[y+dy][x+dx]=1);score+=shape.length*5;pieces[selected]=null;selected=-1;
+  const rows=[];for(let r=0;r<N;r++)if(cells[r].every(Boolean))rows.push(r);
+  const cols=[];for(let c=0;c<N;c++)if(cells.every(row=>row[c]))cols.push(c);
+  rows.forEach(r=>cells[r].fill(0));cols.forEach(c=>cells.forEach(row=>row[c]=0));
+  const cleared=rows.length+cols.length;score+=cleared*N*10;
+  status.textContent=cleared?"Linien entfernt: "+cleared+" · Stark!":"Form eingesetzt.";
+  if(pieces.every(p=>!p))newPieces();
+  render();renderPieces();
+  if(!fitsAny()){
+   locked=true;status.textContent="Kein Zug mehr möglich · "+score+" Punkte. Neues Feld folgt …";finish(score);
+   setTimeout(()=>{cells=Array.from({length:N},()=>Array(N).fill(0));score=0;round++;locked=false;newPieces();render();status.textContent="Neues Spielfeld – weiter geht's!";},1100);
+  }
+ }
+ root.querySelector("#bpCancel").onclick=()=>{selected=-1;renderPieces();status.textContent="Keine Form ausgewählt."};
  function init(){newPieces();render();}
  init();
 });
