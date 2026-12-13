@@ -361,43 +361,54 @@ const schaltkreis=make("schaltkreis","Logik-Labor","Technik & Logik","💡","#25
 });
 
 
-const terminalHacking=make("terminalHacking","Ödland-Terminal","Abenteuer","▣","#28533d","Knacke zufällig generierte Sicherheitsterminals im Retro-Computerstil.",(root,{finish})=>{
- shell(root,"Ödland-Terminal","Zugriff auf das RobCo-Sicherheitssystem. Finde das Passwort anhand der Zeichenübereinstimmung. Jede gelöste Ebene öffnet ein neues Terminal – ohne Rundenlimit.",'<div class="wasteland-terminal"><div class="wt-top"><span>ROBCO INDUSTRIES (TM)</span><span id="wtRound">TERMINAL 01</span></div><div class="wt-screen"><div class="wt-banner">WELCOME TO ROBCO INDUSTRIES (TM) TERMLINK</div><div class="wt-meta">PASSWORT-SICHERHEITSPROTOKOLL · LEVEL <b id="wtLevel">1</b></div><div class="wt-log" id="wtLog" aria-live="polite"></div><div class="wt-words" id="wtWords"></div><div class="wt-feedback" id="wtFeedback">Wähle ein Passwort.</div></div><div class="wt-stats"><span>VERSUCHE <b id="wtTries">4</b></span><span>GEKNACKT <b id="wtSolved">0</b></span><span>PUNKTE <b id="wtScore">0</b></span></div><div class="wt-actions"><button class="secondary" id="wtStop">Sitzung beenden</button><button class="primary" id="wtNext" disabled>Nächstes Terminal →</button></div></div>');
+const terminalHacking=make("terminalHacking","Ödland-Terminal","Abenteuer","▣","#28533d","Hacke RobCo-Terminals mit Passwortversuchen, Zeichenrastern und Klammerpaaren.",(root,{finish})=>{
+ shell(root,"Ödland-Terminal","Wie im klassischen Ödland-Terminal: Suche das richtige Passwort im Zeichenraster. Die Ähnlichkeit zeigt passende Zeichen an derselben Position. Klammerpaare können Duds entfernen oder Versuche auffüllen.",'<div class="wasteland-terminal"><div class="wt-top"><span>ROBCO INDUSTRIES (TM)</span><span id="wtRound">TERMINAL 01</span></div><div class="wt-screen"><div class="wt-banner">WELCOME TO ROBCO INDUSTRIES (TM) TERMLINK</div><div class="wt-meta">PASSWORT-SICHERHEITSPROTOKOLL · LEVEL <b id="wtLevel">1</b></div><div class="wt-log" id="wtLog" aria-live="polite"></div><div class="wt-grid" id="wtGrid"></div><div class="wt-feedback" id="wtFeedback">Wähle ein Passwort oder untersuche ein Klammerpaar.</div></div><div class="wt-stats"><span>VERSUCHE <b id="wtTries">4</b></span><span>GEKNACKT <b id="wtSolved">0</b></span><span>PUNKTE <b id="wtScore">0</b></span></div><div class="wt-actions"><button class="secondary" id="wtStop">Sitzung beenden</button><button class="primary" id="wtNext" disabled>Nächstes Terminal →</button></div></div>');
  const bank=["ATOM","BUNKER","GECKO","RADIO","LASER","POWER","VAULT","WATER","STEEL","NIGHT","ROBOT","MUTANT","SHELTER","WASTELAND","RADIATION","CARAVAN","CAPITAL","BROTHER","OUTPOST","REACTOR","TUNNEL","PLASMA","CRATER","HUNTER","SURVIVE","SECURITY","TERMINAL","OVERSEER","WANDERER","SCAVENGER","PROTECTOR","COMPUTER","ENCLAVE","CITADEL","MACHINE","DANGER","SUPPLIES","MISSION","EXPLORE","FREEDOM","ARMOR","ENERGY","CIRCUIT","CONTROL","SENTRY","BARRACKS","COMMAND","ARCHIVE","GENERATOR","ACCESS"];
- let round=0,score=0,solved=0,tries=4,secret="",ended=false,waiting=false,words=[];
- const log=root.querySelector("#wtLog"),list=root.querySelector("#wtWords"),feedback=root.querySelector("#wtFeedback"),next=root.querySelector("#wtNext");
- const pick=(a)=>a[Math.floor(Math.random()*a.length)];
- const likeness=(a,b)=>[...a].filter((c,i)=>c===b[i]).length;
- function finishSession(message){if(ended)return;ended=true;next.disabled=true;list.querySelectorAll("button").forEach(b=>b.disabled=true);feedback.textContent=message+" · Du kannst die Sitzung verlassen oder neu laden.";root.querySelector("#wtStop").disabled=true;}
+ const symbols="!@#$%^&*()-_=+[]{}<>?/\\|;:.,~";
+ let round=0,score=0,solved=0,tries=4,secret="",ended=false,waiting=false,words=[],duds=[],usedPairs=new Set();
+ const log=root.querySelector("#wtLog"),grid=root.querySelector("#wtGrid"),feedback=root.querySelector("#wtFeedback"),next=root.querySelector("#wtNext");
+ const pick=a=>a[Math.floor(Math.random()*a.length)];
+ const likeness=(a,b)=>[...a].filter((ch,i)=>ch===b[i]).length;
+ function finishSession(message){if(ended)return;ended=true;next.disabled=true;grid.querySelectorAll("button").forEach(b=>b.disabled=true);feedback.textContent=message+" · Sitzung beendet.";root.querySelector("#wtStop").disabled=true;}
  function newTerminal(){
-  round++;tries=4;waiting=false;next.disabled=true;
+  round++;tries=4;waiting=false;ended=false;next.disabled=true;
   const length=Math.min(4+Math.floor((round+1)/2),10);
   let pool=bank.filter(w=>w.length===length);
-  if(pool.length<8){
-   const lengths=[...new Set(bank.map(w=>w.length))].filter(n=>bank.filter(w=>w.length===n).length>=8).sort((a,b)=>Math.abs(a-length)-Math.abs(b-length));
-   pool=bank.filter(w=>w.length===lengths[0]);
-  }
+  if(pool.length<8){const lens=[...new Set(bank.map(w=>w.length))].filter(n=>bank.filter(w=>w.length===n).length>=8).sort((a,b)=>Math.abs(a-length)-Math.abs(b-length));pool=bank.filter(w=>w.length===lens[0]);}
   words=[];while(words.length<8){const w=pick(pool);if(!words.includes(w))words.push(w);}
-  secret=pick(words);root.querySelector("#wtRound").textContent="TERMINAL "+String(round).padStart(2,"0");root.querySelector("#wtLevel").textContent=Math.ceil(round/2);root.querySelector("#wtTries").textContent=tries;
+  secret=pick(words);duds=words.filter(w=>w!==secret);usedPairs=new Set();
+  root.querySelector("#wtRound").textContent="TERMINAL "+String(round).padStart(2,"0");root.querySelector("#wtLevel").textContent=Math.ceil(round/2);root.querySelector("#wtTries").textContent=tries;
   log.innerHTML='<div>ROBCO INDUSTRIES (TM) TERMLINK PROTOCOL</div><div>PASSWORTLÄNGE: '+secret.length+' ZEICHEN</div><div>VERSUCHE VERBLEIBEND: 4</div><div>BITTE PASSWORT EINGEBEN:</div>';
-  list.innerHTML=words.map((w,i)=>'<button type="button" class="wt-word" data-word="'+w+'"><span>'+(i+1).toString().padStart(2,"0")+'</span>'+w+'</button>').join("");
-  list.querySelectorAll("button").forEach(b=>b.onclick=()=>guess(b.dataset.word));
-  feedback.textContent="Wähle eines der "+words.length+" Passwörter.";
+  const rows=Array.from({length:12},(_,i)=>({address:(0xF000+i*16).toString(16).toUpperCase(),cells:Array.from({length:16},()=>pick([...symbols])),items:[]}));
+  words.forEach((word,i)=>{const row=rows[i];const start=Math.floor(Math.random()*(16-word.length+1));row.items.push({start,end:start+word.length,type:"word",value:word});});
+  const brackets=["()","[]","{}","<>"];
+  rows.slice(8).forEach((row,i)=>{const pair=brackets[i%brackets.length],start=Math.floor(Math.random()*11),inside=Array.from({length:1+Math.floor(Math.random()*4)},()=>pick([...symbols])).join("");const token=pair[0]+inside+pair[1];row.items.push({start,end:start+token.length,type:"pair",value:token});});
+  rows.slice(0,8).forEach(row=>{if(Math.random()<.5){const pair=pick(brackets),len=2+Math.floor(Math.random()*3),start=Math.floor(Math.random()*(16-len+1));if(!row.items.some(x=>start<x.end&&start+len>x.start)){const token=pair[0]+Array.from({length:len-2},()=>pick([...symbols])).join("")+pair[1];row.items.push({start,end:start+len,type:"pair",value:token});}}});
+  grid.innerHTML=rows.map(row=>{let html="",cursor=0;row.items.sort((a,b)=>a.start-b.start).forEach(item=>{while(cursor<item.start)html+='<span class="wt-char">'+row.cells[cursor++]+'</span>';if(item.type==="word")html+='<button class="wt-word" data-word="'+item.value+'" type="button">'+item.value+'</button>';else{const id=round+"-"+row.address+"-"+item.start;html+='<button class="wt-pair" data-pair="'+id+'" type="button">'+item.value+'</button>';}cursor=item.end;});while(cursor<16)html+='<span class="wt-char">'+row.cells[cursor++]+'</span>';return '<div class="wt-row"><span class="wt-address">'+row.address+'</span><span class="wt-data">'+html+'</span></div>';}).join("");
+  grid.querySelectorAll("[data-word]").forEach(b=>b.onclick=()=>guess(b.dataset.word,b));
+  grid.querySelectorAll("[data-pair]").forEach(b=>b.onclick=()=>usePair(b));
+  feedback.textContent="Wähle eines der 8 Passwörter oder aktiviere ein Klammerpaar.";
  }
- function guess(word){
-  if(ended||waiting||tries<=0)return;
+ function guess(word,button){
+  if(ended||waiting||tries<=0||!words.includes(word)||!duds.includes(word)&&word!==secret)return;
   const match=likeness(word,secret);tries--;root.querySelector("#wtTries").textContent=tries;
-  const line=document.createElement("div");line.className="wt-line";line.textContent="> "+word+"  // LIKENESS: "+match;log.appendChild(line);
-  list.querySelectorAll("button").forEach(b=>{if(b.dataset.word===word)b.disabled=true;});
+  const line=document.createElement("div");line.className="wt-line";line.textContent="> "+word+"  // LIKENESS: "+match;log.appendChild(line);button.disabled=true;
   if(word===secret){solved++;const earned=180+round*35+tries*45;score+=earned;finish(earned);root.querySelector("#wtSolved").textContent=solved;root.querySelector("#wtScore").textContent=score;feedback.textContent="ZUGRIFF GEWÄHRT · +"+earned+" PUNKTE";waiting=true;next.disabled=false;log.insertAdjacentHTML("beforeend","<div class='wt-success'>> PASSWORD ACCEPTED. WELCOME BACK.</div>");}
   else if(tries===0){log.insertAdjacentHTML("beforeend","<div class='wt-fail'>> TERMINAL LOCKOUT. PASSWORT: "+secret+"</div>");feedback.textContent="Zugriff verweigert. Neues Terminal wird vorbereitet …";waiting=true;finish(0);setTimeout(newTerminal,1100);}
   else feedback.textContent=match+" Zeichen an der richtigen Position. Noch "+tries+" Versuche.";
+ }
+ function usePair(button){
+  if(ended||waiting||button.disabled||usedPairs.has(button.dataset.pair))return;
+  usedPairs.add(button.dataset.pair);button.disabled=true;
+  const action=Math.random()<.62?"dud":"tries";
+  if(action==="dud"&&duds.length){const removed=pick(duds);duds=duds.filter(w=>w!==removed);const dudButton=grid.querySelector('[data-word="'+removed+'"]');if(dudButton)dudButton.disabled=true;feedback.textContent="DUD REMOVED: "+removed+" wurde aus der Passwortliste gelöscht.";}
+  else{tries=Math.min(4,tries+1);root.querySelector("#wtTries").textContent=tries;feedback.textContent="ATTEMPT REPLENISHED · Ein Versuch wurde wiederhergestellt.";}
+  const line=document.createElement("div");line.className="wt-line";line.textContent="> "+button.textContent+"  // BRACKET SEQUENCE ACCEPTED";log.appendChild(line);
  }
  next.onclick=()=>{if(waiting&&!ended)newTerminal();};
  root.querySelector("#wtStop").onclick=()=>finishSession("Verbindung manuell getrennt");
  newTerminal();
 });
-
 const lockpicking=make("lockpicking","Ödland-Schlossknacker","Abenteuer","⚿","#66502d","Finde den empfindlichen Punkt des Schlosses und dosiere die Spannung – mit immer anspruchsvolleren Schlössern.",(root,{finish})=>{
  shell(root,"Ödland-Schlossknacker","Ein Dietrich, ein Spannwerkzeug und ein widerspenstiges Schloss. Taste dich an den richtigen Winkel und die passende Spannung heran. Nach jedem geöffneten Schloss wartet das nächste – ohne Rundenlimit.",'<div class="lock-game"><div class="lock-top"><span>WASTELAND SECURITY</span><span id="lpRound">SCHLOSS 01</span></div><div class="lock-visual"><div class="lock-face" id="lpFace"><div class="lock-keyway"><div class="lock-pick" id="lpPick"></div><div class="lock-core" id="lpCore"></div></div><div class="lock-rivet one"></div><div class="lock-rivet two"></div><div class="lock-rivet three"></div><div class="lock-rivet four"></div></div><div class="lock-readout"><span>WIDERSTAND</span><b id="lpResistance">UNBEKANNT</b><small id="lpHint">Setze den Dietrich an.</small></div></div><div class="lp-controls"><label>Dietrich-Winkel <b id="lpAngleValue">0°</b><input id="lpAngle" type="range" min="-90" max="90" value="0"></label><label>Spannung <b id="lpTensionValue">50%</b><input id="lpTension" type="range" min="0" max="100" value="50"></label></div><div class="lp-stats"><span>DIETRICHE <b id="lpPicks">3</b></span><span>GEÖFFNET <b id="lpSolved">0</b></span><span>PUNKTE <b id="lpScore">0</b></span></div><p class="game-status" id="lpStatus">Verändere Winkel und Spannung, dann teste den Drehversuch.</p><div class="lp-actions"><button class="secondary" id="lpStop">Aufgeben & Punkte sichern</button><button class="primary" id="lpTry">Drehversuch</button><button class="primary" id="lpNext" disabled>Nächstes Schloss →</button></div></div>');
  let round=0,score=0,solved=0,picks=3,targetAngle=0,targetTension=0,angleTolerance=14,tensionTolerance=18,open=false,ended=false;
