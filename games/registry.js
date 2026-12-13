@@ -687,16 +687,16 @@ const waterSort=make("waterSort","Farbfluss","Logik","🧪","#426078","Sortiere 
  root.querySelector("#wsRestart").onclick=()=>{if(!locked)start();};
  start();
 });
-const blockPuzzle=make("blockPuzzle","Blockwerk","Logik","▦","#526044","Greife Formen und ziehe sie direkt auf das Spielfeld.",(root,{finish})=>{
- shell(root,"Blockwerk","Greife eine der drei Formen und ziehe sie auf das Raster. Volle Reihen und Spalten verschwinden.",'<div class="bp-meta">PUNKTE <b id="bpScore">0</b> · RUNDE <b id="bpRound">1</b></div><div class="bp-board-wrap"><div class="bp-board" id="bpBoard" role="grid" aria-label="8 mal 8 Spielfeld"></div></div><div class="bp-tray-label">FORMEN ZUM EINSETZEN</div><div class="bp-pieces" id="bpPieces"></div><p class="game-status" id="bpStatus">Ziehe eine Form auf das Spielfeld.</p><button class="secondary" id="bpCancel" type="button">Auswahl aufheben</button>');
+const blockPuzzle=make("blockPuzzle","Blockwerk","Logik","▦","#526044","Greife eine Form und ziehe sie auf das Raster.",(root,{finish})=>{
+ shell(root,"Blockwerk","Ziehe die Formen direkt auf das Spielfeld. Die markierten Felder zeigen vor dem Ablegen die Vorschau. Volle Reihen und Spalten verschwinden.",'<div class="bp-meta">PUNKTE <b id="bpScore">0</b> · RUNDE <b id="bpRound">1</b></div><div class="bp-board-wrap"><div class="bp-board" id="bpBoard" role="grid" aria-label="8 mal 8 Spielfeld"></div></div><div class="bp-tray-label">FORMEN GREIFEN UND ZIEHEN</div><div class="bp-pieces" id="bpPieces"></div><p class="game-status" id="bpStatus">Greife eine Form und ziehe sie auf ein freies Feld.</p><button class="secondary" id="bpCancel" type="button">Auswahl aufheben</button>');
  const N=8;
  const shapes=[[[0,0]],[[0,0],[0,1]],[[0,0],[1,0]],[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],[[0,0],[1,0],[1,1]],[[0,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]],[[0,1],[1,0],[1,1],[1,2]],[[0,0],[0,1],[1,0],[1,1]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,2]],[[0,0],[1,0],[2,0],[3,0]],[[0,0],[0,1],[0,2],[0,3]],[[0,0],[1,0],[2,0],[1,1],[1,2]]];
- let cells=Array.from({length:N},()=>Array(N).fill(0)),pieces=[],selected=-1,score=0,round=1,locked=false,dragging=-1,ghost=null;
+ let cells=Array.from({length:N},()=>Array(N).fill(0)),pieces=[],score=0,round=1,locked=false,drag=null,ghost=null;
  const board=root.querySelector("#bpBoard"),tray=root.querySelector("#bpPieces"),status=root.querySelector("#bpStatus");
  const pick=a=>a[Math.floor(Math.random()*a.length)];
  const dims=shape=>({h:Math.max(...shape.map(p=>p[0]))+1,w:Math.max(...shape.map(p=>p[1]))+1});
- function newPieces(){pieces=Array.from({length:3},()=>pick(shapes).map(p=>[...p]));selected=-1;renderPieces();}
- function canPlace(shape,y,x){return shape.every(([dy,dx])=>y+dy<N&&x+dx<N&&!cells[y+dy][x+dx]);}
+ function newPieces(){pieces=Array.from({length:3},()=>pick(shapes).map(p=>[...p]));renderPieces();}
+ function canPlace(shape,y,x){return shape.every(([dy,dx])=>y+dy>=0&&x+dx>=0&&y+dy<N&&x+dx<N&&!cells[y+dy][x+dx]);}
  function fitsAny(){return pieces.some(shape=>shape&&shape.some(([dy,dx])=>{for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(canPlace(shape,y,x))return true;return false;}));}
  function render(){
   board.innerHTML="";
@@ -708,71 +708,68 @@ const blockPuzzle=make("blockPuzzle","Blockwerk","Logik","▦","#526044","Greife
  function renderPieces(){
   tray.innerHTML="";
   pieces.forEach((shape,i)=>{
-   const b=document.createElement("button");b.type="button";b.className="bp-piece"+(selected===i?" selected":"");b.dataset.piece=i;b.disabled=!shape;
+   const b=document.createElement("button");b.type="button";b.className="bp-piece";b.dataset.piece=i;b.disabled=!shape;
    if(shape){
     const d=dims(shape),mini=document.createElement("span");mini.className="bp-mini";mini.style.setProperty("--piece-w",d.w);mini.style.setProperty("--piece-h",d.h);
     for(let y=0;y<d.h;y++)for(let x=0;x<d.w;x++){const block=document.createElement("i");if(shape.some(p=>p[0]===y&&p[1]===x))block.className="filled";mini.appendChild(block);}
-    b.appendChild(mini);
-    const hint=document.createElement("small");hint.textContent="Ziehen";b.appendChild(hint);
+    b.appendChild(mini);const hint=document.createElement("small");hint.textContent="Halten & ziehen";b.appendChild(hint);
    }else{b.classList.add("used");b.textContent="Eingesetzt";}
    tray.appendChild(b);
   });
  }
  function clearPreview(){board.querySelectorAll(".bp-cell.preview,.bp-cell.invalid").forEach(c=>c.classList.remove("preview","invalid"));}
+ function cellAtPoint(x,y){const el=document.elementFromPoint(x,y);const cell=el&&el.closest?el.closest(".bp-cell"):null;return cell&&board.contains(cell)?cell:null;}
  function showPreview(y,x,shape){
-  clearPreview();if(!shape)return;
-  const valid=canPlace(shape,y,x);
+  clearPreview();if(!shape)return;const valid=canPlace(shape,y,x);
   shape.forEach(([dy,dx])=>{const cell=board.querySelector('.bp-cell[data-y="'+(y+dy)+'"][data-x="'+(x+dx)+'"]');if(cell)cell.classList.add(valid?"preview":"invalid");});
  }
  function makeGhost(index,x,y){
-  if(ghost)ghost.remove();
-  const shape=pieces[index];if(!shape)return;
-  const d=dims(shape);ghost=document.createElement("div");ghost.className="bp-drag-ghost";ghost.style.setProperty("--piece-w",d.w);ghost.style.setProperty("--piece-h",d.h);
+  if(ghost)ghost.remove();const shape=pieces[index];if(!shape)return;const d=dims(shape);
+  ghost=document.createElement("div");ghost.className="bp-drag-ghost";ghost.style.setProperty("--piece-w",d.w);ghost.style.setProperty("--piece-h",d.h);
   for(let yy=0;yy<d.h;yy++)for(let xx=0;xx<d.w;xx++){const block=document.createElement("i");if(shape.some(p=>p[0]===yy&&p[1]===xx))block.className="filled";ghost.appendChild(block);}
   document.body.appendChild(ghost);moveGhost(x,y);
  }
  function moveGhost(x,y){if(ghost){ghost.style.left=x+"px";ghost.style.top=y+"px";}}
- function endDrag(x,y){
-  if(dragging<0)return;
-  const index=dragging;dragging=-1;
-  if(ghost){ghost.remove();ghost=null;}
-  const target=document.elementFromPoint(x,y),cell=target&&target.closest?target.closest(".bp-cell"):null;
-  clearPreview();
-  if(cell&&board.contains(cell)){selected=index;place(Number(cell.dataset.y),Number(cell.dataset.x));}
-  else{selected=-1;renderPieces();status.textContent="Form nicht abgelegt. Ziehe sie direkt auf ein freies Feld.";}
+ function finishDrag(x,y){
+  if(!drag)return;const current=drag;drag=null;if(ghost){ghost.remove();ghost=null;}
+  tray.querySelectorAll(".bp-piece").forEach(b=>b.classList.remove("dragging"));clearPreview();
+  const cell=cellAtPoint(x,y);
+  if(cell){const top=Number(cell.dataset.y)-current.offsetY,left=Number(cell.dataset.x)-current.offsetX;place(current.index,top,left);}
+  else{status.textContent="Nicht abgelegt – ziehe die Form auf das Spielfeld.";renderPieces();}
  }
  tray.addEventListener("pointerdown",e=>{
   const button=e.target.closest(".bp-piece");if(!button||button.disabled||locked)return;
-  e.preventDefault();const index=Number(button.dataset.piece);dragging=index;selected=index;
-  makeGhost(index,e.clientX,e.clientY);button.classList.add("dragging");
-  status.textContent="Ziehe die Form auf ein freies Feld.";
+  const index=Number(button.dataset.piece),shape=pieces[index];if(!shape)return;
+  e.preventDefault();const mini=button.querySelector(".bp-mini"),rect=mini.getBoundingClientRect(),d=dims(shape);
+  const cx=Math.max(0,Math.min(d.w-1,Math.floor((e.clientX-rect.left)/(rect.width/d.w))));
+  const cy=Math.max(0,Math.min(d.h-1,Math.floor((e.clientY-rect.top)/(rect.height/d.h))));
+  const nearest=shape.reduce((best,p)=>Math.abs(p[0]-cy)+Math.abs(p[1]-cx)<Math.abs(best[0]-cy)+Math.abs(best[1]-cx)?p:best,shape[0]);
+  drag={index,offsetY:nearest[0],offsetX:nearest[1]};button.classList.add("dragging");makeGhost(index,e.clientX,e.clientY);
+  status.textContent="Weiterziehen und über dem gewünschten Feld loslassen.";
  });
  document.addEventListener("pointermove",e=>{
-  if(dragging<0)return;e.preventDefault();moveGhost(e.clientX,e.clientY);
-  const target=document.elementFromPoint(e.clientX,e.clientY),cell=target&&target.closest?target.closest(".bp-cell"):null;
-  if(cell&&board.contains(cell))showPreview(Number(cell.dataset.y),Number(cell.dataset.x),pieces[dragging]);else clearPreview();
+  if(!drag)return;e.preventDefault();moveGhost(e.clientX,e.clientY);
+  const cell=cellAtPoint(e.clientX,e.clientY);
+  if(cell)showPreview(Number(cell.dataset.y)-drag.offsetY,Number(cell.dataset.x)-drag.offsetX,pieces[drag.index]);else clearPreview();
  },{passive:false});
- document.addEventListener("pointerup",e=>{
-  if(dragging<0)return;tray.querySelectorAll(".bp-piece").forEach(b=>b.classList.remove("dragging"));endDrag(e.clientX,e.clientY);
- });
- document.addEventListener("pointercancel",()=>{if(dragging>=0){dragging=-1;if(ghost){ghost.remove();ghost=null;}clearPreview();renderPieces();}});
- function place(y,x){
-  if(locked||selected<0||!pieces[selected])return;
-  const shape=pieces[selected];if(!canPlace(shape,y,x)){status.textContent="Dort passt die Form nicht hin.";selected=-1;renderPieces();return;}
-  shape.forEach(([dy,dx])=>cells[y+dy][x+dx]=1);score+=shape.length*5;pieces[selected]=null;selected=-1;
+ document.addEventListener("pointerup",e=>{if(drag)finishDrag(e.clientX,e.clientY);});
+ document.addEventListener("pointercancel",()=>{if(drag){drag=null;if(ghost){ghost.remove();ghost=null;}clearPreview();renderPieces();status.textContent="Ziehen abgebrochen."; }});
+ function place(index,y,x){
+  if(locked||!pieces[index])return;const shape=pieces[index];
+  if(!canPlace(shape,y,x)){status.textContent="Dort passt die Form nicht hin. Probiere ein anderes Feld.";renderPieces();return;}
+  shape.forEach(([dy,dx])=>cells[y+dy][x+dx]=1);score+=shape.length*5;pieces[index]=null;
   const rows=[];for(let r=0;r<N;r++)if(cells[r].every(Boolean))rows.push(r);
   const cols=[];for(let c=0;c<N;c++)if(cells.every(row=>row[c]))cols.push(c);
   rows.forEach(r=>cells[r].fill(0));cols.forEach(c=>cells.forEach(row=>row[c]=0));
   const cleared=rows.length+cols.length;score+=cleared*N*10;
   status.textContent=cleared?"Linien entfernt: "+cleared+" · Stark!":"Form eingesetzt.";
-  if(pieces.every(p=>!p))newPieces();
-  render();renderPieces();
+  if(pieces.every(p=>!p))newPieces();render();renderPieces();
   if(!fitsAny()){
    locked=true;status.textContent="Kein Zug mehr möglich · "+score+" Punkte. Neues Feld folgt …";finish(score);
    setTimeout(()=>{cells=Array.from({length:N},()=>Array(N).fill(0));score=0;round++;locked=false;newPieces();render();status.textContent="Neues Spielfeld – weiter geht's!";},1100);
   }
  }
- root.querySelector("#bpCancel").onclick=()=>{selected=-1;renderPieces();status.textContent="Keine Form ausgewählt."};
+ root.querySelector("#bpCancel").onclick=()=>{if(drag){drag=null;if(ghost){ghost.remove();ghost=null;}clearPreview();}renderPieces();status.textContent="Ziehen abgebrochen."};
  function init(){newPieces();render();}
  init();
 });
