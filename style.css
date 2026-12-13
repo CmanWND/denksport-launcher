@@ -33,3 +33,30 @@
 .move-pad{display:grid;gap:6px;justify-content:center;margin:10px}.move-pad>button,.move-pad div button{min-width:52px;min-height:42px;border:1px solid var(--line);border-radius:10px;background:#354565;font-size:20px}.move-pad div{display:flex;gap:6px}
 .quiz-question{font-size:19px;line-height:1.4;margin:20px 0}.quiz-options{display:grid;gap:8px;max-width:440px;margin:0 auto}.quiz-option{padding:12px;border:1px solid var(--line);border-radius:11px;background:#26334c;text-align:left}.quiz-option.correct{background:#235c55;border-color:#43d8c5}.quiz-option.wrong{background:#633b4b;border-color:#d96e7c}.quiz-option:disabled{opacity:1}
 @media(max-width:700px){.game-group-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+
+/* Layout-Update v21: Spiele direkt im sichtbaren Einstiegsbereich */
+main{max-width:1240px;padding-top:22px}
+.hero{min-height:165px;padding:22px 4%;border-radius:20px}
+.hero h1{font-size:clamp(29px,4.5vw,43px);margin:7px 0}
+.hero p{margin:8px 0;font-size:13px}
+.hero-art{width:150px;height:135px}
+.brain{font-size:64px}
+.o1{width:145px;height:76px}.o2{width:115px;height:125px}
+#homeView>.section-head{margin:20px 0 12px}
+#homeView>.toolbar{margin-bottom:12px}
+#homeView>.game-grid{margin-bottom:18px}
+.game-group{margin-bottom:17px}
+.game-group-title{font-size:12px;margin-bottom:9px}
+.game-group-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.game-card{min-height:145px;padding:14px}
+.game-icon{width:43px;height:43px;font-size:23px;margin-bottom:10px}
+.game-card h3{font-size:15px}
+.game-card p{font-size:11px}
+.card-bottom{margin-top:11px;font-size:10px}
+#homeView>.stats{margin:16px 0 22px}
+#homeView>.daily-panel{margin:20px 0}
+.cloud-panel,.leaderboard-panel{margin:18px 0;padding:17px 20px}
+.profile-panel{margin:18px 0;padding:17px 20px}
+.achievements-panel,.challenges-panel{margin:18px 0}
+@media(max-width:900px){.game-group-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){main{padding-top:14px}.hero{min-height:145px;padding:18px}.hero-art{display:none}.game-group-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.game-card{min-height:145px;padding:12px}.game-card p{font-size:10px}.card-bottom{font-size:9px}}
