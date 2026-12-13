@@ -767,27 +767,40 @@ const lockpicking=make("lockpicking","Ödland-Schlossknacker","Abenteuer","⚿",
  angle.oninput=()=>{if(turnTimer)stopTurning();atStop=false;stress=0;updateAngle();face.classList.remove("jammed");feedback.textContent="Winkel geändert. Drehe erneut direkt am Schloss.";};
  root.querySelector("#lpStop").onclick=()=>finishSession("Du hast die Tresorarbeit beendet");
  newLock();
-});const nonogram=make("nonogram","Pixel-Logik","Logik","▦","#315b55","Entschlüssle versteckte Pixelbilder anhand der Zahlenhinweise.",(root,{finish})=>{
- shell(root,"Pixel-Logik","Fülle die Felder passend zu den Zahlen an jeder Zeile und Spalte. Tippe einmal für gefüllt, zweimal für ein Kreuz.",'<div class="ng-wrap"><div class="ng-meta">RÄTSEL <b id="ngRound">1</b> · GRÖSSE <b id="ngSize">5 × 5</b></div><div class="ng-board" id="ngBoard"></div><p class="game-status" id="ngStatus">Löse das Pixelbild.</p><div class="ng-actions"><button class="secondary" id="ngReset">Rätsel zurücksetzen</button></div></div>');
- let round=0,n=5,target=[],marks=[],locked=false;
+});const nonogram=make("nonogram","Pixel-Logik","Logik","▦","#315b55","Löse eindeutige Nonogramm-Rätsel anhand der Zahlenhinweise.",(root,{finish})=>{
+ shell(root,"Pixel-Logik","Die Zahlen zeigen, wie viele Felder direkt hintereinander gefüllt sind. Tippe ein Feld für gefüllt, zweimal für ein Kreuz. Markiere alle Felder und prüfe dann deine Lösung.",'<div class="ng-wrap"><div class="ng-meta">RÄTSEL <b id="ngRound">1</b> · GRÖSSE <b>5 × 5</b></div><div class="ng-board" id="ngBoard"></div><p class="game-status" id="ngStatus">Finde das verborgene Pixelbild.</p><div class="ng-actions"><button class="secondary" id="ngReset" type="button">Zurücksetzen</button><button class="primary" id="ngCheck" type="button">Lösung prüfen</button></div></div>');
+ const puzzles=[[".##..","##.#.","#....","..#.#","#.#.#"],["#..#.",".#.##","###..",".#.#.","...##"],[".#..#","###.#","#.##.","..#..",".#..#"],[".###.",".###.","#..#.","###.#","....#"],["##.#.",".###.","....#",".#..#",".####"],["#####",".#.#.","#.###","##.##",".#.#."],["##.##","#..#.","##...","#...#","..###"],["####.","###..","#####","#....","#.###"],["##.#.",".#...",".#..#","#.###","#..##"],["#####","#.##.","..#.#",".##.#","#.###"]];
+ let round=0,target=[],marks=[];
  const board=root.querySelector("#ngBoard"),status=root.querySelector("#ngStatus");
  const clues=line=>{let out=[],count=0;line.forEach(v=>{if(v)count++;else if(count){out.push(count);count=0;}});if(count)out.push(count);return out.length?out:[0];};
  function start(){
-  round++;n=round<3?5:round<7?7:10;target=Array.from({length:n},()=>Array.from({length:n},()=>Math.random()<.43));
-  for(let y=0;y<n;y++)if(!target[y].some(Boolean))target[y][Math.floor(Math.random()*n)]=true;
-  for(let x=0;x<n;x++)if(!target.some(row=>row[x]))target[Math.floor(Math.random()*n)][x]=true;
-  marks=Array.from({length:n},()=>Array(n).fill(0));locked=false;
-  root.querySelector("#ngRound").textContent=round;root.querySelector("#ngSize").textContent=n+" × "+n;
-  board.style.setProperty("--ng-n",n);
+  target=puzzles[round%puzzles.length].map(row=>row.split("").map(v=>v==="#"));
+  round++;marks=Array.from({length:5},()=>Array(5).fill(0));
+  root.querySelector("#ngRound").textContent=round;
+  board.style.setProperty("--ng-n",5);
   let html='<div class="ng-corner"></div>';
-  for(let x=0;x<n;x++)html+='<div class="ng-colclue">'+clues(target.map(row=>row[x])).join("<br>")+'</div>';
-  for(let y=0;y<n;y++){html+='<div class="ng-rowclue">'+clues(target[y]).join(" ")+'</div>';for(let x=0;x<n;x++)html+='<button type="button" class="ng-cell" data-x="'+x+'" data-y="'+y+'" aria-label="Zeile '+(y+1)+', Spalte '+(x+1)+'"></button>';}
+  for(let x=0;x<5;x++)html+='<div class="ng-colclue">'+clues(target.map(row=>row[x])).join("<br>")+'</div>';
+  for(let y=0;y<5;y++){html+='<div class="ng-rowclue">'+clues(target[y]).join(" ")+'</div>';for(let x=0;x<5;x++)html+='<button type="button" class="ng-cell" data-x="'+x+'" data-y="'+y+'" aria-label="Zeile '+(y+1)+', Spalte '+(x+1)+', leer"></button>';}
   board.innerHTML=html;board.querySelectorAll(".ng-cell").forEach(b=>b.onclick=()=>mark(b));
-  status.textContent="Finde das verborgene Bild.";
+  status.textContent="Rätsel "+round+": Markiere gefüllte und leere Felder.";
  }
- function mark(button){if(locked)return;const x=+button.dataset.x,y=+button.dataset.y;marks[y][x]=(marks[y][x]+1)%3;button.classList.toggle("filled",marks[y][x]===1);button.classList.toggle("crossed",marks[y][x]===2);if(check()){locked=true;const pts=100+round*35+n*10;status.textContent="Richtig! Pixelbild gelöst · +"+pts+" Punkte. Neues Rätsel folgt …";finish(pts);setTimeout(start,1000);}}
- function check(){return target.every((row,y)=>row.every((v,x)=>v?marks[y][x]===1:marks[y][x]!==1));}
- root.querySelector("#ngReset").onclick=()=>{if(locked)return;marks=Array.from({length:n},()=>Array(n).fill(0));board.querySelectorAll(".ng-cell").forEach(b=>b.classList.remove("filled","crossed"));status.textContent="Alle Markierungen zurückgesetzt.";};
+ function mark(button){
+  const x=+button.dataset.x,y=+button.dataset.y;
+  marks[y][x]=(marks[y][x]+1)%3;
+  button.classList.toggle("filled",marks[y][x]===1);
+  button.classList.toggle("crossed",marks[y][x]===2);
+  button.setAttribute("aria-label","Zeile "+(y+1)+", Spalte "+(x+1)+", "+(marks[y][x]===1?"gefüllt":marks[y][x]===2?"leer markiert":"nicht markiert"));
+ }
+ root.querySelector("#ngCheck").onclick=()=>{
+  const unfinished=marks.flat().filter(v=>v===0).length;
+  if(unfinished){status.textContent="Es fehlen noch "+unfinished+" Markierungen. Nutze × für leere Felder.";return;}
+  const correct=target.every((row,y)=>row.every((v,x)=>v?marks[y][x]===1:marks[y][x]===2));
+  if(!correct){status.textContent="Noch nicht richtig. Vergleiche deine Reihen und Spalten mit den Zahlenhinweisen.";return;}
+  const pts=150+round*35;status.textContent="Richtig gelöst! +"+pts+" Punkte · Das nächste Rätsel wartet.";finish(pts);
+  root.querySelector("#ngCheck").disabled=true;
+  setTimeout(()=>{if(!root.isConnected)return;root.querySelector("#ngCheck").disabled=false;start();},1100);
+ };
+ root.querySelector("#ngReset").onclick=()=>{marks=Array.from({length:5},()=>Array(5).fill(0));board.querySelectorAll(".ng-cell").forEach(b=>{b.classList.remove("filled","crossed");b.setAttribute("aria-label","Nicht markiert");});root.querySelector("#ngCheck").disabled=false;status.textContent="Alle Markierungen zurückgesetzt.";};
  start();
 });
 const waterSort=make("waterSort","Farbfluss","Logik","🧪","#426078","Sortiere die Flüssigkeiten, bis jede Farbe in einem eigenen Reagenzglas ist.",(root,{finish})=>{
