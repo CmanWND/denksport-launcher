@@ -222,7 +222,7 @@ const mastermind=make("mastermind","Codeknacker","Logik & Rätsel","🔐","#4b3b
 
 
 const schaltkreis=make("schaltkreis","Schaltkreis","Technik & Logik","💡","#254d58","Baue auf einem 2D-Spielfeld komplette Stromkreise aus allen vorgegebenen Bauteilen.",(root,{finish})=>{
- shell(root,"Schaltkreis","Elektronik-Werkstatt: Platziere jedes Bauteil auf dem Raster, drehe die Elemente und verbinde Batterie und Lampe zu einem geschlossenen Stromkreis.",'<div class="scoreline">Schaltung <b id="circuitLevel">1 / 8</b> · Teile <b id="circuitPlaced">0 / 0</b></div><div class="circuit-task"><strong id="circuitTitle"></strong><p id="circuitPrompt"></p></div><div class="circuit-workbench"><div class="circuit-board circuit-grid" id="circuitBoard" aria-label="2D-Spielfeld für den Stromkreis"></div><div class="circuit-side"><strong>Bauteile dieser Runde</strong><p class="circuit-help">Bauteil auswählen und dann ein freies Feld antippen. Bereits platzierte Leitungen antippen, um sie zu drehen.</p><div id="circuitTray" class="circuit-tray"></div><div class="circuit-tools"><button class="secondary" id="circuitRotate">↻ Drehen</button><button class="secondary" id="circuitErase">⌫ Entfernen</button><button class="secondary" id="circuitClear">Neu aufbauen</button></div><div id="circuitSelection" class="circuit-selection">Wähle ein Bauteil aus.</div></div></div><div class="circuit-result" id="circuitResult"></div><p class="game-status" id="circuitStatus">Verbinde alle Bauteile lückenlos von der Batterie bis zur Lampe.</p><div class="circuit-actions"><button class="secondary" id="circuitReset">Runde zurücksetzen</button><button class="primary" id="circuitNext" disabled>Nächste Runde</button></div><details class="circuit-reference"><summary>Bauteile-Lexikon</summary><div class="circuit-reference-grid"><span>🔋 <b>Batterie</b><small>Startpunkt des Stroms.</small></span><span>💡 <b>Lampe</b><small>Leuchtet bei geschlossenem Stromkreis.</small></span><span>〰️ <b>Leitung</b><small>Verbindet benachbarte Bauteile.</small></span><span>🎚️ <b>Schalter</b><small>Unterbricht oder schließt den Stromkreis.</small></span><span>▤ <b>Widerstand</b><small>Teil des Stromwegs.</small></span><span>⌁ <b>Sicherung</b><small>Muss ebenfalls korrekt eingebaut sein.</small></span></div></details>');
+ shell(root,"Schaltkreis","Elektronik-Werkstatt: Platziere jedes Bauteil auf dem Raster, drehe die Elemente und verbinde Batterie und Lampe zu einem geschlossenen Stromkreis.",'<div class="scoreline">Schaltung <b id="circuitLevel">1 / 8</b> · Teile <b id="circuitPlaced">0 / 0</b></div><div class="circuit-task"><strong id="circuitTitle"></strong><p id="circuitPrompt"></p></div><div class="circuit-workbench"><div class="circuit-board circuit-grid" id="circuitBoard" aria-label="2D-Spielfeld für den Stromkreis"></div><div class="circuit-side"><strong>Bauteile dieser Runde</strong><p class="circuit-help">Bauteil auswählen und dann ein freies Feld antippen. Bereits platzierte Leitungen antippen, um sie zu drehen.</p><div id="circuitTray" class="circuit-tray"></div><div class="circuit-tools"><button class="secondary" id="circuitRotate">↻ Drehen</button><button class="secondary" id="circuitErase">⌫ Entfernen</button><button class="secondary" id="circuitSwitch">Schalter EIN/AUS</button><button class="secondary" id="circuitClear">Neu aufbauen</button></div><div id="circuitSelection" class="circuit-selection">Wähle ein Bauteil aus.</div></div></div><div class="circuit-result" id="circuitResult"></div><p class="game-status" id="circuitStatus">Verbinde alle Bauteile lückenlos von der Batterie bis zur Lampe.</p><div class="circuit-actions"><button class="secondary" id="circuitReset">Runde zurücksetzen</button><button class="primary" id="circuitNext" disabled>Nächste Runde</button></div><details class="circuit-reference"><summary>Bauteile-Lexikon</summary><div class="circuit-reference-grid"><span>🔋 <b>Batterie</b><small>Startpunkt des Stroms.</small></span><span>💡 <b>Lampe</b><small>Leuchtet bei geschlossenem Stromkreis.</small></span><span>〰️ <b>Leitung</b><small>Verbindet benachbarte Bauteile.</small></span><span>🎚️ <b>Schalter</b><small>Unterbricht oder schließt den Stromkreis.</small></span><span>▤ <b>Widerstand</b><small>Teil des Stromwegs.</small></span><span>⌁ <b>Sicherung</b><small>Muss ebenfalls korrekt eingebaut sein.</small></span></div></details>');
  const rounds=[
   {title:"Der erste Stromkreis",prompt:"Baue einen geschlossenen Weg von der Batterie zur Lampe. Verwende jedes Teil.",parts:["battery","wire","wire","elbow","elbow","switch","lamp"]},
   {title:"Um die Ecke",prompt:"Führe den Stromweg mit mehreren Ecken um das Raster. Kein Bauteil darf übrig bleiben.",parts:["battery","wire","wire","wire","elbow","elbow","elbow","switch","lamp"]},
@@ -244,7 +244,7 @@ const schaltkreis=make("schaltkreis","Schaltkreis","Technik & Logik","💡","#25
  };
  const dirs=["N","E","S","W"],delta={N:[-1,0],E:[0,1],S:[1,0],W:[0,-1]},opposite={N:"S",E:"W",S:"N",W:"E"};
  let level=Math.max(0,Math.min(rounds.length-1,Number(localStorage.getItem("denkspiel_circuit_level")||0)));
- let cells=Array(36).fill(null),selected=null,rotation=0,erase=false,won=false;
+ let cells=Array(36).fill(null),selected=null,rotation=0,erase=false,toggleSwitch=false,won=false;
  const board=root.querySelector("#circuitBoard"),tray=root.querySelector("#circuitTray"),status=root.querySelector("#circuitStatus"),next=root.querySelector("#circuitNext");
  const rotateDir=(d,n)=>dirs[(dirs.indexOf(d)+n)%4];
  const portsFor=item=>meta[item.type].ports.map(d=>rotateDir(d,item.rotation));
@@ -252,14 +252,14 @@ const schaltkreis=make("schaltkreis","Schaltkreis","Technik & Logik","💡","#25
  function placed(){return cells.filter(Boolean).length;}
  function tileHTML(item,index){
   const m=meta[item.type],ports=portsFor(item),powered=item.powered;
-  const arms=dirs.map(d=>'<i class="circuit-arm '+(ports.includes(d)?"arm-"+d:"")+' '+(powered?"arm-live":"")+'"></i>').join("");
+  const arms=dirs.map(d=>'<i class="circuit-arm '+(ports.includes(d)?"arm-"+d:"arm-hidden")+' '+(powered?"arm-live":"")+'"></i>').join("");
   return '<button class="circuit-cell occupied '+(powered?"cell-powered":"")+' '+(item.type==="battery"?"cell-battery":"")+' '+(item.type==="lamp"&&powered?"cell-lamp-on":"")+'" data-cell="'+index+'" aria-label="'+m.name+'">'+arms+'<span class="circuit-piece">'+(item.type==="switch"?(item.closed?"🔘":"⚪"):m.icon)+'</span><small>'+m.name+'</small></button>';
  }
  function trayDraw(){
   const inv=inventory(),used={};cells.forEach(x=>{if(x)used[x.type]=(used[x.type]||0)+1;});
   tray.innerHTML=Object.keys(inv).map(type=>{const left=inv[type]-(used[type]||0),m=meta[type];return '<button class="circuit-part-choice '+(selected===type&&!erase?"selected":"")+'" data-part="'+type+'" '+(left<=0?"disabled":"")+'><span>'+m.icon+'</span><b>'+m.name+'</b><small>'+left+' / '+inv[type]+' übrig</small></button>';}).join("");
   root.querySelector("#circuitPlaced").textContent=placed()+" / "+rounds[level].parts.length;
-  root.querySelector("#circuitSelection").textContent=erase?"Entfernmodus: Feld antippen":selected?"Ausgewählt: "+meta[selected].name+" · Drehung "+(rotation*90)+"°":"Wähle ein Bauteil aus.";
+  root.querySelector("#circuitSelection").textContent=erase?"Entfernmodus: Feld antippen":toggleSwitch?"Schaltermodus: Schalter antippen":selected?"Ausgewählt: "+meta[selected].name+" · Drehung "+(rotation*90)+"°":"Wähle ein Bauteil aus.";
  }
  function evaluate(){
   const all=rounds[level].parts.length,full=placed()===all;
@@ -299,7 +299,7 @@ const schaltkreis=make("schaltkreis","Schaltkreis","Technik & Logik","💡","#25
   trayDraw();evaluate();
  }
  function load(){
-  level=Math.min(level,rounds.length-1);cells=Array(36).fill(null);selected=null;rotation=0;erase=false;won=false;next.disabled=true;
+  level=Math.min(level,rounds.length-1);cells=Array(36).fill(null);selected=null;rotation=0;erase=false;toggleSwitch=false;won=false;next.disabled=true;
   root.querySelector("#circuitLevel").textContent=(level+1)+" / "+rounds.length;
   root.querySelector("#circuitTitle").textContent=rounds[level].title;
   root.querySelector("#circuitPrompt").textContent=rounds[level].prompt;
@@ -309,13 +309,13 @@ const schaltkreis=make("schaltkreis","Schaltkreis","Technik & Logik","💡","#25
  board.addEventListener("click",e=>{
   const b=e.target.closest("[data-cell]");if(!b||won)return;const i=Number(b.dataset.cell);
   if(erase){cells[i]=null;draw();return;}
-  if(cells[i]){const item=cells[i];if(item.type==="switch"){item.closed=!item.closed;status.textContent=item.closed?"Schalter geschlossen.":"Schalter geöffnet."; }else item.rotation=(item.rotation+1)%4;draw();return;}
+  if(cells[i]){const item=cells[i];if(item.type==="switch"&&toggleSwitch){item.closed=!item.closed;status.textContent=item.closed?"Schalter geschlossen.":"Schalter geöffnet.";}else item.rotation=(item.rotation+1)%4;draw();return;}
   if(!selected){status.textContent="Wähle zuerst ein Bauteil aus der Ablage.";return;}
   const inv=inventory(),used=cells.filter(x=>x&&x.type===selected).length;if(used>=inv[selected]){status.textContent="Alle Bauteile dieses Typs sind bereits verbaut.";return;}
   cells[i]={type:selected,rotation,closed:true,powered:false};draw();
  });
  root.querySelector("#circuitRotate").onclick=()=>{rotation=(rotation+1)%4;trayDraw();};
- root.querySelector("#circuitErase").onclick=()=>{erase=!erase;selected=null;trayDraw();};
+ root.querySelector("#circuitErase").onclick=()=>{erase=!erase;toggleSwitch=false;selected=null;trayDraw();};\n root.querySelector("#circuitSwitch").onclick=()=>{toggleSwitch=!toggleSwitch;erase=false;selected=null;trayDraw();};
  root.querySelector("#circuitClear").onclick=()=>{cells=Array(36).fill(null);won=false;next.disabled=true;draw();};
  root.querySelector("#circuitReset").onclick=load;
  next.onclick=()=>{if(!won)return;if(level<rounds.length-1){level++;localStorage.setItem("denkspiel_circuit_level",String(level));load();}else{level=0;localStorage.setItem("denkspiel_circuit_level","0");status.textContent="Alle acht Werkstatt-Runden gemeistert!";load();}};
