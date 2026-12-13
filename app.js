@@ -89,7 +89,7 @@ const pendingKey="denkspiel_pending_runs";
 const pendingRuns=()=>{try{return JSON.parse(localStorage.getItem(pendingKey)||"[]")}catch{return []}};
 function savePending(list){localStorage.setItem(pendingKey,JSON.stringify(list));}
 function cloudStatus(message){const el=$("#cloudStatus");if(el)el.textContent=message;}
-function setCloudLoggedIn(user){cloudUser=user;$("#cloudLogin").classList.toggle("hidden",!!user);$("#cloudRegister").classList.toggle("hidden",!!user);$("#cloudLogout").classList.toggle("hidden",!user);$("#cloudEmail").classList.toggle("hidden",!!user);$("#cloudPassword").classList.toggle("hidden",!!user);$("#cloudUsername").classList.toggle("hidden",!!user);if(user)cloudStatus("Angemeldet als "+user.email+" · Synchronisierung aktiv");}
+function setCloudLoggedIn(user){cloudUser=user;$("#cloudLogin").classList.toggle("hidden",!!user);$("#cloudRegister").classList.toggle("hidden",!!user);$("#cloudGoogle").classList.toggle("hidden",!!user);$("#cloudLogout").classList.toggle("hidden",!user);$("#cloudEmail").classList.toggle("hidden",!!user);$("#cloudPassword").classList.toggle("hidden",!!user);$("#cloudUsername").classList.toggle("hidden",!!user);if(user)cloudStatus("Angemeldet als "+user.email+" · Synchronisierung aktiv");}
 async function syncPendingRuns(){if(!cloudUser)return;let queue=pendingRuns();if(!queue.length)return;const sent=[];for(const run of queue){const {error}=await supabase.from("game_runs").insert({id:run.id,user_id:cloudUser.id,game_id:run.game_id,points:run.points,xp:run.xp});if(!error||error.code==="23505")sent.push(run.id);else{cloudStatus("Synchronisierung wartet: "+error.message);break;}}savePending(queue.filter(r=>!sent.includes(r.id)));}
 async function queueCloudRun(gameId,points,xp){const run={id:crypto.randomUUID(),game_id:gameId,points,xp};const q=pendingRuns();q.push(run);savePending(q);if(cloudUser){await syncPendingRuns();await loadCloudProfile();await loadLeaderboard();}}
 async function loadCloudProfile(){if(!cloudUser)return;const {data,error}=await supabase.from("profiles").select("username,total_points,xp,played").eq("id",cloudUser.id).single();if(error){cloudStatus("Profil konnte nicht geladen werden: "+error.message);return;}set("total_points",Math.max(get("total_points"),Number(data.total_points||0)));set("xp",Math.max(get("xp"),Number(data.xp||0)));set("played",Math.max(get("played"),Number(data.played||0)));if(data.username)localStorage.setItem("denkspiel_profile_name",data.username);render();cloudStatus("Angemeldet als "+cloudUser.email+" · Fortschritt synchronisiert");}
@@ -135,7 +135,7 @@ async function setupCloud(){
  }
  const callbackError=params.get("error_description")||params.get("error");
  if(callbackError)cloudStatus("Supabase meldet: "+callbackError);
- $("#cloudLogin").onclick=async()=>{
+ $("#cloudGoogle").onclick=async()=>{\n  cloudStatus("Weiterleitung zu Google …");\n  const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});\n  if(error)cloudStatus("Google-Anmeldung fehlgeschlagen: "+error.message);\n };\n $("#cloudLogin").onclick=async()=>{
   const {data,error}=await supabase.auth.signInWithPassword({email:$("#cloudEmail").value.trim(),password:$("#cloudPassword").value});
   if(error){cloudStatus(error.message);return;}
   await activateCloudSession(data.user);
