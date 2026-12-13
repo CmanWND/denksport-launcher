@@ -41,7 +41,7 @@ const badges=[
  {id:"five",icon:"🎮",name:"Spieltrieb",desc:"Schließe 5 Spiele ab.",test:()=>get("played")>=5},
  {id:"ten",icon:"🔥",name:"Dauerbrenner",desc:"Schließe 10 Spiele ab.",test:()=>get("played")>=10},
  {id:"points",icon:"⭐",name:"Punktejäger",desc:"Sammle 1.000 Gesamtpunkte.",test:()=>get("total_points")>=1000},
- {id:"collector",icon:"🧩",name:"Vollständiger Sammler",desc:"Spiele jedes der 6 Spiele mindestens einmal.",test:()=>games.every(g=>get("played_"+g.id)>=1)},
+ {id:"collector",icon:"🧩",name:"Spiele-Sammler",desc:"Spiele alle verfügbaren Spiele mindestens einmal.",test:()=>games.every(g=>get("played_"+g.id)>=1)},
  {id:"daily",icon:"📅",name:"Tagesstarter",desc:"Schließe eine Tageschallenge ab.",test:()=>get("daily_count")>=1},
  {id:"level5",icon:"🏅",name:"Aufsteiger",desc:"Erreiche Level 5.",test:()=>levelInfo().level>=5}
 ];
@@ -61,7 +61,8 @@ function renderProfile(){
 }
 function render(){
  const shown=games.filter(g=>activeCategory==="Alle"||g.category===activeCategory);
- grid.innerHTML=shown.map(g=>'<button class="game-card" data-game="'+g.id+'" style="--tint:'+g.tint+'"><div class="game-icon">'+g.icon+'</div><h3>'+g.title+'</h3><p>'+g.description+'</p><div class="card-bottom"><span>JETZT SPIELEN ↗</span><span class="card-best">★ '+(get("best_"+g.id)||"–")+'</span></div></button>').join("");
+ const groups=[...new Set(shown.map(g=>g.category))];
+ grid.innerHTML=groups.map(category=>'<section class="game-group"><h3 class="game-group-title">'+category+'</h3><div class="game-group-grid">'+shown.filter(g=>g.category===category).map(g=>'<button class="game-card" data-game="'+g.id+'" style="--tint:'+g.tint+'"><div class="game-icon">'+g.icon+'</div><h3>'+g.title+'</h3><p>'+g.description+'</p><div class="card-bottom"><span>JETZT SPIELEN ↗</span><span class="card-best">★ '+(get("best_"+g.id)||"–")+'</span></div></button>').join("")+'</div></section>').join("");
  $("#gameCount").textContent=shown.length+" / "+games.length+" SPIELE";$("#availableCount").textContent=games.length;$("#playedCount").textContent=get("played");
  $("#totalPlayed").textContent=get("played")+" Runden";$("#bestCount").textContent=games.filter(g=>get("best_"+g.id)>0).length;
  $("#totalPoints").textContent=get("total_points").toLocaleString("de-DE");
