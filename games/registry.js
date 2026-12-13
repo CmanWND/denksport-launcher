@@ -372,7 +372,10 @@ const terminalHacking=make("terminalHacking","Ödland-Terminal","Abenteuer","▣
   round++;tries=4;waiting=false;next.disabled=true;
   const length=Math.min(4+Math.floor((round+1)/2),10);
   let pool=bank.filter(w=>w.length===length);
-  if(pool.length<8)pool=bank.filter(w=>w.length>=Math.max(4,length-1)&&w.length<=length+1);
+  if(pool.length<8){
+   const lengths=[...new Set(bank.map(w=>w.length))].filter(n=>bank.filter(w=>w.length===n).length>=8).sort((a,b)=>Math.abs(a-length)-Math.abs(b-length));
+   pool=bank.filter(w=>w.length===lengths[0]);
+  }
   words=[];while(words.length<8){const w=pick(pool);if(!words.includes(w))words.push(w);}
   secret=pick(words);root.querySelector("#wtRound").textContent="TERMINAL "+String(round).padStart(2,"0");root.querySelector("#wtLevel").textContent=Math.ceil(round/2);root.querySelector("#wtTries").textContent=tries;
   log.innerHTML='<div>ROBCO INDUSTRIES (TM) TERMLINK PROTOCOL</div><div>PASSWORTLÄNGE: '+secret.length+' ZEICHEN</div><div>VERSUCHE VERBLEIBEND: 4</div><div>BITTE PASSWORT EINGEBEN:</div>';
