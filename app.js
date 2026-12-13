@@ -1,49 +1,80 @@
 import { games } from "./games/registry.js";
 const $=s=>document.querySelector(s),home=$("#homeView"),gameView=$("#gameView"),grid=$("#gameGrid"),mount=$("#gameMount");
-let sound=true,activeCategory="Alle",dailyMode=false;
+let sound=true,activeCategory="Alle",dailyMode=false,activeChallenge=null;
 const get=k=>Number(localStorage.getItem("denkspiel_"+k)||0),set=(k,v)=>localStorage.setItem("denkspiel_"+k,v);
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
 const categories=["Alle",...new Set(games.map(g=>g.category))];
-const dailyIndex=()=>{const d=new Date();const start=new Date(d.getFullYear(),0,0);const day=Math.floor((d-start)/86400000);return day%games.length;};
+const challenges=[
+ {id:"memory-profi",title:"Memory-Profi",game:"simon",level:2,target:8,desc:"Erreiche mindestens Runde 8.",reward:100,icon:"🎨"},
+ {id:"zahlenmeister",title:"Zahlenmeister",game:"numbers",level:2,target:6,desc:"Schaffe mindestens 6 Zahlenfolgen.",reward:100,icon:"🔢"},
+ {id:"reaktionsblitz",title:"Reaktionsblitz",game:"reaction",level:3,target:500,desc:"Erreiche mindestens 500 Reaktionspunkte.",reward:100,icon:"⚡"},
+ {id:"rechenkönig",title:"Rechenkönig",game:"math",level:3,target:15,desc:"Löse mindestens 15 Aufgaben in einer Runde.",reward:150,icon:"➗"},
+ {id:"musterprofi",title:"Musterprofi",game:"pattern",level:4,target:8,desc:"Schaffe mindestens 8 Musterrunden.",reward:150,icon:"🟪"},
+ {id:"puzzle-champion",title:"Puzzle-Champion",game:"sliding",level:5,target:400,desc:"Löse das Puzzle mit mindestens 400 Punkten.",reward:200,icon:"🧩"}
+];
+const badges=[
+ {id:"first",icon:"🌱",name:"Erster Schritt",desc:"Schließe dein erstes Spiel ab.",test:()=>get("played")>=1},
+ {id:"five",icon:"🎮",name:"Spieltrieb",desc:"Schließe 5 Spiele ab.",test:()=>get("played")>=5},
+ {id:"ten",icon:"🔥",name:"Dauerbrenner",desc:"Schließe 10 Spiele ab.",test:()=>get("played")>=10},
+ {id:"points",icon:"⭐",name:"Punktejäger",desc:"Sammle 1.000 Gesamtpunkte.",test:()=>get("total_points")>=1000},
+ {id:"collector",icon:"🧩",name:"Vollständiger Sammler",desc:"Spiele jedes der 6 Spiele mindestens einmal.",test:()=>games.every(g=>get("played_"+g.id)>=1)},
+ {id:"daily",icon:"📅",name:"Tagesstarter",desc:"Schließe eine Tageschallenge ab.",test:()=>get("daily_count")>=1},
+ {id:"level5",icon:"🏅",name:"Aufsteiger",desc:"Erreiche Level 5.",test:()=>levelInfo().level>=5}
+];
+function levelInfo(){const xp=get("xp"),level=Math.floor(xp/500)+1,within=xp%500;return {xp,level,within,next:500};}
+const dailyIndex=()=>{const d=new Date(),start=new Date(d.getFullYear(),0,0);return Math.floor((d-start)/86400000)%games.length;};
 const dailyGame=()=>games[dailyIndex()];
 function renderFilters(){const el=$("#categoryFilters");el.innerHTML=categories.map(c=>'<button class="filter-chip '+(c===activeCategory?'active':'')+'" data-category="'+c+'">'+c+'</button>').join("");}
+function renderProfile(){
+ const info=levelInfo(),name=localStorage.getItem("denkspiel_profile_name")||"Spieler";
+ $("#profileName").textContent=name;$("#levelLabel").textContent="Level "+info.level+" · "+(info.level>=10?"Gehirnlegende":info.level>=7?"Taktik-Ass":info.level>=5?"Denkprofi":info.level>=3?"Kopffuchs":"Anfänger");
+ $("#xpLabel").textContent=info.within+" / 500 XP";$("#xpFill").style.width=(info.within/5)+"%";
+ const unlocked=badges.filter(b=>b.test());$("#badgeCount").textContent=unlocked.length;$("#badgeSummary").textContent=unlocked.length+" von "+badges.length+" freigeschaltet";
+ $("#badgeGrid").innerHTML=badges.map(b=>{const ok=b.test();return '<div class="badge-item '+(ok?"earned":"locked")+'"><span class="badge-icon">'+(ok?b.icon:"🔒")+'</span><div><strong>'+b.name+'</strong><small>'+b.desc+'</small></div></div>';}).join("");
+ const completed=challenges.filter(c=>localStorage.getItem("denkspiel_challenge_"+c.id)==="1").length;
+ $("#challengeCount").textContent=completed;$("#profileStreak").textContent=get("daily_count");
+ $("#challengeGrid").innerHTML=challenges.map(c=>{const open=info.level>=c.level,done=localStorage.getItem("denkspiel_challenge_"+c.id)==="1",g=games.find(x=>x.id===c.game);return '<article class="challenge-card '+(!open?"locked":"")+'"><div class="challenge-icon">'+(open?c.icon:"🔒")+'</div><div class="challenge-info"><strong>'+c.title+'</strong><small>'+c.desc+'</small><span>Freischaltung: Level '+c.level+' · Belohnung: '+c.reward+' Punkte</span></div><button class="challenge-btn" data-challenge="'+c.id+'" '+(!open||done?"disabled":"")+'>'+(done?"✓ Geschafft":open?"Starten":"Gesperrt")+'</button></article>';}).join("");
+}
 function render(){
  const shown=games.filter(g=>activeCategory==="Alle"||g.category===activeCategory);
  grid.innerHTML=shown.map(g=>'<button class="game-card" data-game="'+g.id+'" style="--tint:'+g.tint+'"><div class="game-icon">'+g.icon+'</div><h3>'+g.title+'</h3><p>'+g.description+'</p><div class="card-bottom"><span>JETZT SPIELEN ↗</span><span class="card-best">★ '+(get("best_"+g.id)||"–")+'</span></div></button>').join("");
- $("#gameCount").textContent=shown.length+" / "+games.length+" SPIELE";
- $("#availableCount").textContent=games.length;$("#playedCount").textContent=get("played");
+ $("#gameCount").textContent=shown.length+" / "+games.length+" SPIELE";$("#availableCount").textContent=games.length;$("#playedCount").textContent=get("played");
  $("#totalPlayed").textContent=get("played")+" Runden";$("#bestCount").textContent=games.filter(g=>get("best_"+g.id)>0).length;
  $("#totalPoints").textContent=get("total_points").toLocaleString("de-DE");
  const dg=dailyGame(),done=localStorage.getItem("denkspiel_daily_"+today())==="1";
- $("#dailyTitle").textContent=dg.title+" wartet auf dich";
- $("#dailyText").textContent="Heute ist "+dg.category+" gefragt. Spiele die Tageschallenge und sichere dir "+(done?"deinen Tagesbonus erneut nicht":"50 Extrapunkte")+"!";
- $("#dailyStatus").textContent=done?"✓ Heute bereits abgeschlossen":"Noch nicht gespielt";
- $("#dailyBtn").textContent=done?"Nochmal spielen ↗":"Challenge starten ↗";
+ $("#dailyTitle").textContent=dg.title+" wartet auf dich";$("#dailyText").textContent="Heute ist "+dg.category+" gefragt. Spiele die Tageschallenge und sichere dir "+(done?"heute keine weiteren Tagesbonus-Punkte":"50 Extrapunkte")+"!";
+ $("#dailyStatus").textContent=done?"✓ Heute bereits abgeschlossen":"Noch nicht gespielt";$("#dailyBtn").textContent=done?"Nochmal spielen ↗":"Challenge starten ↗";
+ renderProfile();
 }
-function openGame(id,isDaily=false){
- const g=games.find(x=>x.id===id);if(!g)return;dailyMode=isDaily;
+function openGame(id,mode=null){
+ const g=games.find(x=>x.id===id);if(!g)return;dailyMode=mode==="daily";activeChallenge=mode&&mode!=="daily"?challenges.find(c=>c.id===mode):null;
  home.classList.add("hidden");gameView.classList.remove("hidden");$("#gameTag").textContent=g.category;mount.innerHTML="";
  let finished=false;
  g.mount(mount,{finish:rawScore=>{
   if(finished)return;finished=true;
   const factor={easy:.8,normal:1,hard:1.5}[$("#difficulty").value]||1;
-  let points=Math.max(0,Math.round(Number(rawScore||0)*factor));
-  let bonus=0;
-  if(dailyMode&&localStorage.getItem("denkspiel_daily_"+today())!=="1"){bonus=50;localStorage.setItem("denkspiel_daily_"+today(),"1");}
-  points+=bonus;
-  set("played",get("played")+1);set("total_points",get("total_points")+points);
+  let points=Math.max(0,Math.round(Number(rawScore||0)*factor)),bonus=0;
+  if(dailyMode&&localStorage.getItem("denkspiel_daily_"+today())!=="1"){bonus+=50;localStorage.setItem("denkspiel_daily_"+today(),"1");set("daily_count",get("daily_count")+1);}
+  if(activeChallenge&&Number(rawScore)>=activeChallenge.target&&localStorage.getItem("denkspiel_challenge_"+activeChallenge.id)!=="1"){
+   bonus+=activeChallenge.reward;localStorage.setItem("denkspiel_challenge_"+activeChallenge.id,"1");
+  }
+  points+=bonus;const xpEarned=Math.max(10,Math.round(points*.5));
+  set("played",get("played")+1);set("played_"+id,get("played_"+id)+1);
+  set("total_points",get("total_points")+points);set("xp",get("xp")+xpEarned);
   if(points>get("best_"+id))set("best_"+id,points);
-  render();
-  const result=document.createElement("p");result.className="result-points";result.textContent="+"+points.toLocaleString("de-DE")+" Punkte"+(bonus?" (inkl. 50 Tagesbonus)":"");
+  const oldLevel=levelInfo().level;render();const newLevel=levelInfo().level;
+  const result=document.createElement("p");result.className="result-points";
+  result.textContent="+"+points.toLocaleString("de-DE")+" Punkte · +"+xpEarned+" XP"+(bonus?" · Bonus: "+bonus+" Punkte":"")+(newLevel>oldLevel?" · LEVELAUFSTIEG! Level "+newLevel:"");
   mount.querySelector(".game-shell")?.appendChild(result);
  },sound:()=>sound,difficulty:$("#difficulty").value});
  window.scrollTo(0,0);
 }
 function homePage(){mount.innerHTML="";gameView.classList.add("hidden");home.classList.remove("hidden");render();window.scrollTo(0,0);}
-grid.addEventListener("click",e=>{const b=e.target.closest("[data-game]");if(b)openGame(b.dataset.game,false);});
+grid.addEventListener("click",e=>{const b=e.target.closest("[data-game]");if(b)openGame(b.dataset.game);});
 $("#categoryFilters").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(!b)return;activeCategory=b.dataset.category;renderFilters();render();});
-$("#dailyBtn").onclick=()=>openGame(dailyGame().id,true);
-$("#backBtn").onclick=homePage;
+$("#challengeGrid").addEventListener("click",e=>{const b=e.target.closest("[data-challenge]");if(!b||b.disabled)return;const c=challenges.find(x=>x.id===b.dataset.challenge);if(c)openGame(c.game,c.id);});
+$("#dailyBtn").onclick=()=>openGame(dailyGame().id,"daily");$("#backBtn").onclick=homePage;
+$("#editName").onclick=()=>{const current=localStorage.getItem("denkspiel_profile_name")||"Spieler";const next=prompt("Wie möchtest du im DenkSpiel heißen?",current);if(next!==null){const clean=next.trim().slice(0,22);if(clean){localStorage.setItem("denkspiel_profile_name",clean);renderProfile();}}};
 $("#soundToggle").onclick=()=>{$("#soundToggle").textContent=(sound=!sound)?"🔊":"🔇"};
 renderFilters();render();
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
