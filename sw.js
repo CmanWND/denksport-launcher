@@ -1,4 +1,4 @@
-const CACHE="denkspiel-launcher-v33";
+const CACHE="denkspiel-launcher-v34";
 const CORE=["./","./index.html"];
 self.addEventListener("install",event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await Promise.allSettled(CORE.map(url=>cache.add(url)));await self.skipWaiting();})()));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith("denkspiel-launcher-")&&key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim();})()));
