@@ -108,3 +108,4 @@ main{max-width:1240px;padding-top:22px}
 .circuit-tools button:last-child{grid-column:1/-1}
 .circuit-selection{margin-top:9px;padding:8px;border-radius:8px;background:#101d2b;color:#9fb5c8;font-size:10px;line-height:1.4}
 @media(max-width:650px){.circuit-workbench{grid-template-columns:1fr}.circuit-board.circuit-grid{max-width:430px;margin-inline:auto;gap:3px;padding:5px}.circuit-side{width:100%}.circuit-tray{grid-template-columns:repeat(4,minmax(0,1fr))}.circuit-part-choice{padding:6px 2px}.circuit-part-choice>span{font-size:19px}.circuit-part-choice b{font-size:9px}.circuit-tools{grid-template-columns:repeat(3,minmax(0,1fr))}.circuit-tools button:last-child{grid-column:auto}}
+\n.circuit-arm.arm-hidden{display:none}\n
