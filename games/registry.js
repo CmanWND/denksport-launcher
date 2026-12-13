@@ -613,10 +613,10 @@ const terminalHacking=make("terminalHacking","Ödland-Terminal","Abenteuer","▣
  }
  function usePair(button){
   if(ended||waiting||button.disabled||usedPairs.has(button.dataset.pair))return;
-  usedPairs.add(button.dataset.pair);button.remove();
+  usedPairs.add(button.dataset.pair);button.classList.add("wt-used");button.disabled=true;button.setAttribute("aria-label","Klammerpaar bereits verwendet");
   const action=Math.random()<.62?"dud":"tries";
-  if(action==="dud"&&duds.length){const removed=pick(duds);duds=duds.filter(w=>w!==removed);const dudButton=grid.querySelector('[data-word="'+removed+'"]');if(dudButton)dudButton.remove();feedback.textContent="DUD REMOVED: "+removed+" wurde aus der Passwortliste gelöscht.";}
-  else{tries=Math.min(4,tries+1);updateStats();feedback.textContent="ATTEMPT REPLENISHED · Ein Versuch wurde wiederhergestellt.";}
+  if(action==="dud"&&duds.length){const removed=pick(duds);duds=duds.filter(w=>w!==removed);const dudButton=grid.querySelector('[data-word="'+removed+'"]');if(dudButton){dudButton.remove();}feedback.textContent="WORT ENTFERNT: "+removed+" wurde aus der Passwortliste gelöscht.";}
+  else{tries=Math.min(4,tries+1);updateStats();feedback.textContent="VERSUCH WIEDERHERGESTELLT · Ein zusätzlicher Versuch steht bereit.";}
   updateStats();const line=document.createElement("div");line.className="wt-line";line.textContent="> "+button.textContent+"  // BRACKET SEQUENCE DISSOLVED";log.appendChild(line);
  }
  next.onclick=()=>{if(waiting&&!ended)newTerminal();};
