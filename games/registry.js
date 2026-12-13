@@ -433,20 +433,64 @@ const wordmix=make("wordmix","Wortsalat","Sprache","🔤","#493b55","Setze die B
  submit.onclick=check;
  selectWords();show();
 });
-const game2048=make("game2048","2048","Strategie","🔢","#34465a","Kombiniere gleiche Zahlen bis zur 2048.",(root,{finish})=>{
- shell(root,"2048","Schiebe die Zahlen. Gleiche Werte verschmelzen zu einer größeren Zahl.",'<div class="scoreline">Punkte <b id="g2048Score">0</b> · Bestwert <b id="g2048Best">0</b></div><div class="board2048" id="board2048"></div><div class="move-pad"><button data-dir="up">↑</button><div><button data-dir="left">←</button><button data-dir="down">↓</button><button data-dir="right">→</button></div></div><p class="game-status" id="g2048Status">Nutze Pfeiltasten oder die Richtungstasten.</p><button class="primary" id="g2048New">Neues Spiel</button>');
- let board=[],score=0,ended=false,milestoneAwarded=false;
- const el=root.querySelector("#board2048"),status=root.querySelector("#g2048Status");
- function addTile(){const empty=[];board.forEach((v,i)=>{if(!v)empty.push(i);});if(empty.length)board[empty[Math.floor(Math.random()*empty.length)]]=Math.random()<.9?2:4;}
- function draw(){el.innerHTML=board.map(v=>'<div class="tile2048 '+(v?"v"+Math.min(v,2048):"")+'">'+(v||"")+'</div>').join("");root.querySelector("#g2048Score").textContent=score;root.querySelector("#g2048Best").textContent=Math.max(score,Number(localStorage.getItem("denkspiel_2048_best")||0));}
- function start(){board=Array(16).fill(0);score=0;ended=false;milestoneAwarded=false;addTile();addTile();status.textContent="Neue Runde – kombiniere die Zahlen!";draw();}
- function lineMove(line){const vals=line.filter(Boolean),out=[];for(let i=0;i<vals.length;i++){if(vals[i]===vals[i+1]){out.push(vals[i]*2);score+=vals[i]*2;i++;}else out.push(vals[i]);}while(out.length<4)out.push(0);return out;}
- function move(dir){if(ended)return;const old=board.join(",");let next=Array(16).fill(0);for(let n=0;n<4;n++){let ids=[];for(let k=0;k<4;k++){if(dir==="left")ids.push(n*4+k);if(dir==="right")ids.push(n*4+(3-k));if(dir==="up")ids.push(k*4+n);if(dir==="down")ids.push((3-k)*4+n);}const vals=lineMove(ids.map(i=>board[i]));ids.forEach((id,k)=>next[id]=vals[k]);}board=next;if(board.join(",")===old)return;addTile();draw();if(score>Number(localStorage.getItem("denkspiel_2048_best")||0))localStorage.setItem("denkspiel_2048_best",score);if(board.includes(2048)&&!milestoneAwarded){milestoneAwarded=true;status.textContent="2048 erreicht! Weiter geht’s – +500 Bonus.";finish(score+500);score=0;draw();}if(board.every(Boolean)&&!canMove()){ended=true;status.textContent="Keine Züge mehr. Neue Runde startet …";finish(score);setTimeout(start,1000);}}
- function canMove(){for(let r=0;r<4;r++)for(let c=0;c<4;c++){const i=r*4+c;if(c<3&&board[i]===board[i+1]||r<3&&board[i]===board[i+4])return true;}return false;}
- root.querySelectorAll("[data-dir]").forEach(b=>b.onclick=()=>move(b.dataset.dir));root.querySelector("#g2048New").onclick=start;
- const key=e=>{const d={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"}[e.key];if(d&&!ended){e.preventDefault();move(d);}};document.addEventListener("keydown",key);
- start();
- return ()=>document.removeEventListener("keydown",key);
+const game2048=make("game2048","2048","Strategie","🔢","#34465a","Kombiniere gleiche Zahlen durch Wischen und sammle möglichst hohe Feldwerte.",(root,{finish})=>{
+ shell(root,"2048","Wische direkt über das Spielfeld. Gleiche Zahlen verschmelzen. Je höher der Gesamtwert am Rundenende, desto mehr Punkte erhältst du.",'<div class="g2048-stats"><div><small>FELDWERT</small><b id="g2048Score">0</b></div><div><small>BESTWERT</small><b id="g2048Best">0</b></div></div><div class="board2048" id="board2048" aria-label="2048 Spielfeld"><div class="g2048-bg" id="g2048Bg"></div><div class="g2048-tiles" id="g2048Tiles"></div></div><p class="game-status" id="g2048Status">Wische nach oben, unten, links oder rechts.</p><div class="g2048-footer"><span>↕ ↔ Wischen zum Bewegen</span><button class="primary" id="g2048New">Neues Spiel</button></div><div class="g2048-end" id="g2048End" hidden></div>');
+ let board=[],nextId=1,ended=false,roundValue=0,gesture=null,animating=false;
+ const el=root.querySelector("#board2048"),tilesEl=root.querySelector("#g2048Tiles"),status=root.querySelector("#g2048Status"),scoreEl=root.querySelector("#g2048Score"),bestEl=root.querySelector("#g2048Best"),bestKey="denkspiel_2048_best";
+ const total=()=>board.reduce((sum,t)=>sum+(t?.value||0),0);
+ const best=()=>Number(localStorage.getItem(bestKey)||0);
+ function addTile(){const empty=[];board.forEach((t,i)=>{if(!t)empty.push(i);});if(!empty.length)return;const at=empty[Math.floor(Math.random()*empty.length)];board[at]={id:nextId++,value:Math.random()<.9?2:4};}
+ function syncStats(){const value=total();scoreEl.textContent=value;bestEl.textContent=Math.max(value,best());if(value>best())localStorage.setItem(bestKey,String(value));}
+ function renderBackground(){root.querySelector("#g2048Bg").innerHTML=Array.from({length:16},()=>'<i></i>').join("");}
+ function draw(animate=true,spawnId=null){
+  tilesEl.innerHTML=board.map((t,i)=>{if(!t)return "";const r=Math.floor(i/4),c=i%4;return '<div class="tile2048 v'+Math.min(t.value,2048)+(t.value>2048?' vbig':'')+(t.id===spawnId?' spawned':'')+'" data-tile="'+t.id+'" style="--r:'+r+';--c:'+c+'"><span>'+t.value+'</span></div>';}).join("");
+  syncStats();
+ }
+ function start(){board=Array(16).fill(null);nextId=1;ended=false;roundValue=0;animating=false;gesture=null;addTile();addTile();root.querySelector("#g2048End").hidden=true;root.querySelector("#g2048New").textContent="Neues Spiel";status.textContent="Wische nach oben, unten, links oder rechts.";draw(false);}
+ function lineIds(dir,n){const ids=[];for(let k=0;k<4;k++){if(dir==="left")ids.push(n*4+k);if(dir==="right")ids.push(n*4+3-k);if(dir==="up")ids.push(k*4+n);if(dir==="down")ids.push((3-k)*4+n);}return ids;}
+ function canMove(){for(let r=0;r<4;r++)for(let c=0;c<4;c++){const i=r*4+c;if(!board[i])return true;if(c<3&&board[i].value===board[i+1]?.value||r<3&&board[i].value===board[i+4]?.value)return true;}return false;}
+ function move(dir){
+  if(ended||animating)return;
+  const before=board.map(t=>t?{...t}:null),next=Array(16).fill(null);let changed=false,merged=[];
+  for(let n=0;n<4;n++){
+   const ids=lineIds(dir,n),items=ids.map(i=>board[i]).filter(Boolean),out=[];
+   for(let j=0;j<items.length;j++){
+    if(items[j+1]&&items[j].value===items[j+1].value){
+     const value=items[j].value*2;out.push({id:nextId++,value});merged.push(value);j++;
+    }else out.push(items[j]);
+   }
+   ids.forEach((id,k)=>{next[id]=out[k]||null;});
+  }
+  if(next.every((t,i)=>(t?.id||0)===(board[i]?.id||0)))return;
+  changed=true;board=next;animating=true;
+  draw(true);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   if(ended)return;
+   addTile();draw(true,board.find((t,i)=>t&& !before.some(old=>old?.id===t.id))?.id||null);
+   if(merged.length)status.textContent="+"+merged.reduce((a,b)=>a+b,0)+" durch Verschmelzungen!";
+   else status.textContent="Gut geschoben – weiter!";
+   animating=false;
+   if(!canMove())endRound();
+  }));
+ }
+ function endRound(){
+  if(ended)return;ended=true;roundValue=total();
+  const points=roundValue;
+  status.textContent="Keine Züge mehr – Runde beendet!";
+  const panel=root.querySelector("#g2048End");panel.hidden=false;
+  panel.innerHTML='<b>Runde beendet</b><strong>'+roundValue.toLocaleString("de-DE")+' Feldwert</strong><span>Du erhältst '+points.toLocaleString("de-DE")+' Punkte.</span><button class="primary" id="g2048Again">Noch eine Runde</button>';
+  root.querySelector("#g2048Again").onclick=start;
+  finish(points);
+ }
+ el.addEventListener("pointerdown",e=>{if(ended||animating)return;gesture={x:e.clientX,y:e.clientY,id:e.pointerId};try{el.setPointerCapture(e.pointerId);}catch{};});
+ el.addEventListener("pointerup",e=>{
+  if(!gesture)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;gesture=null;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+  if(Math.abs(dx)>Math.abs(dy))move(dx>0?"right":"left");else move(dy>0?"down":"up");
+ });
+ el.addEventListener("pointercancel",()=>gesture=null);
+ root.querySelector("#g2048New").onclick=start;
+ renderBackground();start();
 });
 const quiz=make("quiz","Wissensquiz","Wissen","🧠","#24483f","Teste dein Allgemeinwissen in zehn Fragen.",(root,{finish})=>{
  shell(root,"Wissensquiz","Zehn Fragen aus Natur, Technik, Geschichte und Alltag.",'<div class="scoreline">Frage <b id="quizProgress">1 / 10</b> · Richtig <b id="quizScore">0</b></div><h3 class="quiz-question" id="quizQuestion"></h3><div class="quiz-options" id="quizOptions"></div><p class="game-status" id="quizStatus">Wähle eine Antwort.</p><button class="primary" id="quizNext" disabled>Weiter</button>');
