@@ -60,3 +60,7 @@ main{max-width:1240px;padding-top:22px}
 .achievements-panel,.challenges-panel{margin:18px 0}
 @media(max-width:900px){.game-group-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){main{padding-top:14px}.hero{min-height:145px;padding:18px}.hero-art{display:none}.game-group-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.game-card{min-height:145px;padding:12px}.game-card p{font-size:10px}.card-bottom{font-size:9px}}
+
+/* Spielsuche und Schnellzugriff */
+.search-label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px}.search-label input{width:min(230px,42vw);padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:#192235;color:var(--text);font:inherit}.search-label input:focus{outline:2px solid #8277f3;outline-offset:1px}.recent-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 18px}.recent-title{color:var(--muted);font-size:9px;font-weight:800;letter-spacing:1.4px;margin-right:3px}.recent-chip{display:flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid #3c526b;border-radius:20px;background:#ffffff08;color:#e8ecf7;font-size:11px}.recent-chip:hover{border-color:var(--b);background:#43d8c510}.empty-games{padding:25px;border:1px dashed var(--line);border-radius:16px;color:var(--muted);text-align:center;font-size:13px}
+@media(max-width:700px){.search-label{width:100%;justify-content:space-between}.search-label input{width:65%;flex:1}.recent-strip{gap:6px}.recent-chip{padding:7px 9px}}
