@@ -186,7 +186,9 @@ const wordmix=make("wordmix","Wortsalat","Sprache","🔤","#493b55","Entwirre an
   {w:"THERMODYNAMIK",c:"Ein Teilgebiet der Physik rund um Wärme, Arbeit und Energie."},
   {w:"PHÄNOMENOLOGIE",c:"Ein philosophischer Ansatz, der die Erscheinungen selbst untersucht."}
  ];
- const rounds=[6,7,8,8,9,10];
+ const rounds=[6,7,8,9,10,11];
+ bank.push({w:"SIGNAL",c:"Eine übertragene Information, die einen Zustand oder eine Nachricht kenntlich macht."},{w:"VEKTOR",c:"Eine mathematische Größe mit Betrag und Richtung."},{w:"MODUL",c:"Eine in sich geschlossene Funktionseinheit eines größeren Systems."},{w:"RELATIVITAET",c:"Einsteins Theorie beschreibt damit Raum, Zeit und Gravitation."});
+ bank.forEach(q=>{q.w=q.w.replace(/Ä/g,"AE").replace(/Ö/g,"OE").replace(/Ü/g,"UE").replace(/ß/g,"SS");});
  let chosen=[],index=0,score=0,attempts=0,solved=false,ended=false;
  shell(root,"Wortsalat","Sechs Runden – die Begriffe werden länger und die Hinweise abstrakter. Du hast pro Wort höchstens drei Versuche.",'<div class="scoreline">Wort <b id="wordRound">1 / 6</b> · Treffer <b id="wordScore">0</b> · Versuche <b id="wordAttempts">3</b></div><p class="word-clue" id="wordClue"></p><div class="word-scramble" id="wordScramble"></div><input class="answer-input" id="wordAnswer" autocomplete="off" placeholder="Gesuchtes Wort eingeben"><p class="game-status" id="wordStatus">Entwirre die Buchstaben.</p><button class="primary" id="wordSubmit">Prüfen</button>');
  const scramble=w=>{
