@@ -617,7 +617,6 @@ const schaltkreis=make("schaltkreis","Zahlenlogik","Logik & Rätsel","🔢","#25
   for(let r=0;r<N;r++)if(puzzle[r].some(x=>!x)){status.textContent="In Zeile "+(r+1)+" fehlen noch Zahlen.";return;}
   for(let r=0;r<N;r++)if(new Set(puzzle[r]).size!==N){status.textContent="In Zeile "+(r+1)+" ist eine Zahl doppelt.";return;}
   for(let c=0;c<N;c++)if(new Set(puzzle.map(row=>row[c])).size!==N){status.textContent="In Spalte "+(c+1)+" ist eine Zahl doppelt.";return;}
-  if(puzzle.some((row,r)=>row.some((v,c)=>v!==solution[r][c]))){status.textContent="Die Reihen und Spalten sind gültig, aber einzelne Zahlen stimmen noch nicht. Prüfe weiter.";return;}
   ended=true;const points=Math.max(50,levels[root.querySelector("#flDifficulty").value].points-hints*35);
   draw();keys.querySelectorAll("button").forEach(b=>b.disabled=true);root.querySelector("#flHint").disabled=true;root.querySelector("#flCheck").disabled=true;status.textContent="Richtig gelöst! +"+points+" Punkte.";finish(points);
  }
