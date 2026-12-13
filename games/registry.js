@@ -253,7 +253,7 @@ const schaltkreis=make("schaltkreis","Schaltkreis","Technik & Logik","💡","#25
  function tileHTML(item,index){
   const m=meta[item.type],ports=portsFor(item),powered=item.powered;
   const arms=dirs.map(d=>'<i class="circuit-arm '+(ports.includes(d)?"arm-"+d:"")+' '+(powered?"arm-live":"")+'"></i>').join("");
-  return '<button class="circuit-cell occupied '+(powered?"cell-powered":"")+' '+(item.type==="battery"?"cell-battery":"")+' '+(item.type==="lamp"&&powered?"cell-lamp-on":"")+'" data-cell="'+index+'" aria-label="'+m.name+'">'+arms+'<span class="circuit-piece">'+m.icon+'</span><small>'+m.name+'</small></button>';
+  return '<button class="circuit-cell occupied '+(powered?"cell-powered":"")+' '+(item.type==="battery"?"cell-battery":"")+' '+(item.type==="lamp"&&powered?"cell-lamp-on":"")+'" data-cell="'+index+'" aria-label="'+m.name+'">'+arms+'<span class="circuit-piece">'+(item.type==="switch"?(item.closed?"🔘":"⚪"):m.icon)+'</span><small>'+m.name+'</small></button>';
  }
  function trayDraw(){
   const inv=inventory(),used={};cells.forEach(x=>{if(x)used[x.type]=(used[x.type]||0)+1;});
@@ -271,7 +271,7 @@ const schaltkreis=make("schaltkreis","Schaltkreis","Technik & Logik","💡","#25
     const [dr,dc]=delta[d],nr=r+dr,nc=c+dc;
     if(nr<0||nr>=6||nc<0||nc>=6)continue;
     const j=nr*6+nc,other=cells[j];
-    if(other&&portsFor(other).includes(opposite[d]))graph[i].push(j);
+    if(other&&!(other.type==="switch"&&!other.closed)&&portsFor(other).includes(opposite[d]))graph[i].push(j);
    }
   });
   const start=cells.findIndex(x=>x&&x.type==="battery"),goal=cells.findIndex(x=>x&&x.type==="lamp");
@@ -282,7 +282,7 @@ const schaltkreis=make("schaltkreis","Schaltkreis","Technik & Logik","💡","#25
   const degreeOK=cells.every((x,i)=>!x||graph[i].length===(x.type==="battery"||x.type==="lamp"?1:2));
   const success=full&&allConnected&&degreeOK;
   cells=cells.map((x,i)=>x?{...x,powered:reached.has(i)&&connected}:null);
-  board.querySelectorAll(".circuit-cell.occupied").forEach((el)=>{const i=Number(el.dataset.cell),item=cells[i];el.classList.toggle("cell-powered",!!item?.powered);el.classList.toggle("cell-lamp-on",item?.type==="lamp"&&success);});
+  board.querySelectorAll(".circuit-cell.occupied").forEach((el)=>{const i=Number(el.dataset.cell),item=cells[i];el.classList.toggle("cell-powered",!!item?.powered);el.classList.toggle("cell-lamp-on",item?.type==="lamp"&&success);el.querySelectorAll(".circuit-arm").forEach(arm=>arm.classList.toggle("arm-live",!!item?.powered));});
   const lamp=root.querySelector("#circuitResult");
   lamp.innerHTML='<span class="circuit-output '+(success?"output-on":"")+'">'+(success?"💡 Lampe leuchtet!":"💡 Lampe aus")+'</span><span class="circuit-target">Verbunden: <b>'+reached.size+' / '+all+'</b></span>';
   if(success&&!won){won=true;const points=350+level*175;status.textContent="Perfekt! Alle Bauteile sind korrekt verbunden. +"+points+" Punkte.";next.disabled=false;finish(points);}
