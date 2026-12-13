@@ -474,3 +474,17 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .rx-rank-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 2px;border-top:1px solid var(--line);font-size:11px}
 .rx-rank-row strong{text-align:right;font-size:10px;white-space:nowrap;color:var(--text)}
 @media(max-width:390px){.rx-rank-row{font-size:10px}.rx-rank-row strong{font-size:9px}}
+
+/* Wortsalat: Buchstaben per Fingertipp einsetzen */
+.wm-answer{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;min-height:54px;margin:14px 0 8px;padding:8px;border:1px dashed var(--line);border-radius:12px;background:#ffffff06}
+.wm-slot{width:clamp(30px,8vw,42px);height:clamp(38px,10vw,48px);display:grid;place-items:center;border-radius:8px;font-size:20px;font-weight:900}
+.wm-slot.filled{border:1px solid #8e78b9;background:#55416f;color:#fff;cursor:pointer}
+.wm-slot.empty{border:1px dashed var(--line);color:var(--muted)}
+.wm-instruction{margin:8px 0;text-align:center;color:var(--muted);font-size:12px}
+.wm-tiles{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+.wm-tile{width:clamp(38px,10vw,50px);height:clamp(42px,11vw,54px);border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font-size:21px;font-weight:900;box-shadow:0 3px 0 #0003;cursor:pointer;touch-action:manipulation}
+.wm-tile:active{transform:translateY(2px);box-shadow:none}
+.wm-tile.used{opacity:.18;box-shadow:none;cursor:default}
+.wm-tools{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px 0}
+.wm-tools button{font-size:11px;padding:8px 11px}
+.wm-tools button:disabled{opacity:.4}
