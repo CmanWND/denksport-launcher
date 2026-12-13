@@ -566,6 +566,7 @@ const terminalHacking=make("terminalHacking","Ödland-Terminal","Abenteuer","▣
  let round=0,score=0,solved=0,tries=4,secret="",ended=false,waiting=false,advanceTimer=0,words=[],duds=[],usedPairs=new Set(),usedPasswords=new Set();
  const log=root.querySelector("#wtLog"),grid=root.querySelector("#wtGrid"),feedback=root.querySelector("#wtFeedback"),next=root.querySelector("#wtNext"),lockout=root.querySelector("#wtLockout"),lockoutText=root.querySelector("#wtLockoutText");
  const pick=a=>a[Math.floor(Math.random()*a.length)];
+ function updateStats(){root.querySelector("#wtTries").textContent=tries;updateStats();const counter=[...log.querySelectorAll("div")].find(el=>el.textContent.startsWith("VERSUCHE VERBLEIBEND:"));if(counter)counter.textContent="VERSUCHE VERBLEIBEND: "+tries;}
  const likeness=(a,b)=>[...a].filter((ch,i)=>ch===b[i]).length;
  function finishSession(message){if(ended)return;ended=true;clearTimeout(advanceTimer);next.disabled=true;grid.querySelectorAll("button").forEach(b=>b.disabled=true);feedback.textContent=message+" · Sitzung beendet.";root.querySelector("#wtStop").disabled=true;}
  function newTerminal(){
@@ -577,12 +578,14 @@ const terminalHacking=make("terminalHacking","Ödland-Terminal","Abenteuer","▣
   if(pool.length<8){const lens=[...new Set(available.map(w=>w.length))].filter(n=>available.filter(w=>w.length===n).length>=8).sort((a,b)=>Math.abs(a-length)-Math.abs(b-length));pool=available.filter(w=>w.length===lens[0]);}
   words=[];while(words.length<8){const w=pick(pool);if(!words.includes(w)){words.push(w);usedPasswords.add(w);}}
   secret=pick(words);duds=words.filter(w=>w!==secret);usedPairs=new Set();
-  root.querySelector("#wtRound").textContent="TERMINAL "+String(round).padStart(2,"0");root.querySelector("#wtLevel").textContent=Math.ceil(round/2);root.querySelector("#wtTries").textContent=tries;
-  log.innerHTML='<div>ROBCO INDUSTRIES (TM) TERMLINK PROTOCOL</div><div>PASSWORTLÄNGE: '+secret.length+' ZEICHEN</div><div>VERSUCHE VERBLEIBEND: 4</div><div>BITTE PASSWORT EINGEBEN:</div>';
+  root.querySelector("#wtRound").textContent="TERMINAL "+String(round).padStart(2,"0");root.querySelector("#wtLevel").textContent=Math.ceil(round/2);updateStats();
+  log.innerHTML='<div>ROBCO INDUSTRIES (TM) TERMLINK PROTOCOL</div><div>PASSWORTLÄNGE: '+secret.length+' ZEICHEN</div><div>VERSUCHE VERBLEIBEND: '+tries+'</div><div>BITTE PASSWORT EINGEBEN:</div>';
+  updateStats();
   const rows=Array.from({length:18},(_,i)=>({address:(0xF000+i*16).toString(16).toUpperCase(),cells:Array.from({length:24},()=>pick([...symbols])),items:[]}));
   words.forEach((word,i)=>{const row=rows[i];const start=Math.floor(Math.random()*(24-word.length+1));row.items.push({start,end:start+word.length,type:"word",value:word});});
   const brackets=["()","[]","{}","<>"];
-  [10,13,16].forEach((rowIndex,i)=>{const row=rows[rowIndex],pair=brackets[i%brackets.length],start=Math.floor(Math.random()*19),inside=Array.from({length:1+Math.floor(Math.random()*3)},()=>pick([...symbols])).join("");const token=pair[0]+inside+pair[1];row.items.push({start,end:start+token.length,type:"pair",value:token});});
+  const pairRows=[8,10,12,14,16,17],pairLengths=[0,1,2,4,19,22];
+  pairRows.forEach((rowIndex,i)=>{const row=rows[rowIndex],pair=brackets[i%brackets.length],inside=Array.from({length:pairLengths[i]},()=>pick([...symbols])).join(""),token=pair[0]+inside+pair[1],start=Math.floor(Math.random()*(25-token.length));row.items.push({start,end:start+token.length,type:"pair",value:token});});
   grid.innerHTML=rows.map(row=>{let html="",cursor=0;row.items.sort((a,b)=>a.start-b.start).forEach(item=>{while(cursor<item.start)html+='<span class="wt-char">'+row.cells[cursor++]+'</span>';if(item.type==="word")html+='<button class="wt-word" data-word="'+item.value+'" type="button">'+item.value+'</button>';else{const id=round+"-"+row.address+"-"+item.start;html+='<button class="wt-pair" data-pair="'+id+'" type="button">'+item.value+'</button>';}cursor=item.end;});while(cursor<24)html+='<span class="wt-char">'+row.cells[cursor++]+'</span>';return '<div class="wt-row"><span class="wt-address">'+row.address+'</span><span class="wt-data">'+html+'</span></div>';}).join("");
   grid.querySelectorAll("[data-word]").forEach(b=>b.onclick=()=>guess(b.dataset.word,b));
   grid.querySelectorAll("[data-pair]").forEach(b=>b.onclick=()=>usePair(b));
@@ -590,7 +593,7 @@ const terminalHacking=make("terminalHacking","Ödland-Terminal","Abenteuer","▣
  }
  function guess(word,button){
   if(ended||waiting||tries<=0||!words.includes(word)||!duds.includes(word)&&word!==secret)return;
-  const match=likeness(word,secret);tries--;root.querySelector("#wtTries").textContent=tries;
+  const match=likeness(word,secret);tries--;updateStats();
   const line=document.createElement("div");line.className="wt-line";line.textContent="> "+word+"  // LIKENESS: "+match;log.appendChild(line);button.disabled=true;
   if(word===secret){solved++;const earned=180+round*35+tries*45;score+=earned;finish(earned);root.querySelector("#wtSolved").textContent=solved;root.querySelector("#wtScore").textContent=score;feedback.textContent="ZUGRIFF GEWÄHRT · +"+earned+" PUNKTE · NEUES TERMINAL IN 1 SEKUNDE …";waiting=true;next.disabled=true;log.insertAdjacentHTML("beforeend","<div class='wt-success'>> PASSWORD ACCEPTED. WELCOME BACK.</div>");advanceTimer=setTimeout(()=>{if(!ended&&waiting)newTerminal();},1000);}
   else if(tries===0){log.insertAdjacentHTML("beforeend","<div class='wt-fail'>> TERMINAL LOCKOUT. PASSWORT: "+secret+"</div>");feedback.textContent="Zugriff verweigert.";waiting=true;grid.classList.add("wt-disabled");grid.querySelectorAll("button").forEach(b=>b.disabled=true);lockoutText.textContent="Passwort falsch: "+secret+" · Alle Zugriffe wurden gesperrt.";lockout.classList.remove("hidden");finish(0);setTimeout(()=>{if(!ended)newTerminal();},2100);}
@@ -598,11 +601,11 @@ const terminalHacking=make("terminalHacking","Ödland-Terminal","Abenteuer","▣
  }
  function usePair(button){
   if(ended||waiting||button.disabled||usedPairs.has(button.dataset.pair))return;
-  usedPairs.add(button.dataset.pair);button.disabled=true;
+  usedPairs.add(button.dataset.pair);button.remove();
   const action=Math.random()<.62?"dud":"tries";
-  if(action==="dud"&&duds.length){const removed=pick(duds);duds=duds.filter(w=>w!==removed);const dudButton=grid.querySelector('[data-word="'+removed+'"]');if(dudButton)dudButton.disabled=true;feedback.textContent="DUD REMOVED: "+removed+" wurde aus der Passwortliste gelöscht.";}
-  else{tries=Math.min(4,tries+1);root.querySelector("#wtTries").textContent=tries;feedback.textContent="ATTEMPT REPLENISHED · Ein Versuch wurde wiederhergestellt.";}
-  const line=document.createElement("div");line.className="wt-line";line.textContent="> "+button.textContent+"  // BRACKET SEQUENCE ACCEPTED";log.appendChild(line);
+  if(action==="dud"&&duds.length){const removed=pick(duds);duds=duds.filter(w=>w!==removed);const dudButton=grid.querySelector('[data-word="'+removed+'"]');if(dudButton)dudButton.remove();feedback.textContent="DUD REMOVED: "+removed+" wurde aus der Passwortliste gelöscht.";}
+  else{tries=Math.min(4,tries+1);updateStats();feedback.textContent="ATTEMPT REPLENISHED · Ein Versuch wurde wiederhergestellt.";}
+  updateStats();const line=document.createElement("div");line.className="wt-line";line.textContent="> "+button.textContent+"  // BRACKET SEQUENCE DISSOLVED";log.appendChild(line);
  }
  next.onclick=()=>{if(waiting&&!ended)newTerminal();};
  root.querySelector("#wtStop").onclick=()=>finishSession("Verbindung manuell getrennt");
