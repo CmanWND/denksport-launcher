@@ -1,1 +1,39 @@
-const CACHE="denkspiel-launcher-v26";const FILES=["./","./index.html","./style.css","./app.js","./supabase.js","./manifest.webmanifest","./icon.svg","./games/registry.js?v=26","./games/simon.js","./games/numbers.js","./games/reaction.js","./games/math.js","./games/pattern.js","./games/sliding.js"];self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;const isScript=e.request.destination==="script"||new URL(e.request.url).pathname.endsWith(".js");if(isScript){e.respondWith(fetch(e.request,{cache:"no-cache"}).then(r=>{if(r.ok){const copy=r.clone();caches.open(CACHE).then(cache=>cache.put(e.request,copy));}return r;}).catch(()=>caches.match(e.request)));return;}e.respondWith(caches.match(e.request).then(c=>c||fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(cache=>cache.put(e.request,copy));return r;}).catch(()=>caches.match("./index.html"))));});
+const CACHE="denkspiel-launcher-v27";
+const CORE=["./","./index.html"];
+self.addEventListener("install",event=>{
+ event.waitUntil((async()=>{
+  const cache=await caches.open(CACHE);
+  await Promise.allSettled(CORE.map(url=>cache.add(url)));
+  await self.skipWaiting();
+ })());
+});
+self.addEventListener("activate",event=>{
+ event.waitUntil((async()=>{
+  const keys=await caches.keys();
+  await Promise.all(keys.filter(key=>key.startsWith("denkspiel-launcher-")&&key!==CACHE).map(key=>caches.delete(key)));
+  await self.clients.claim();
+ })());
+});
+self.addEventListener("message",event=>{
+ if(event.data&&event.data.type==="SKIP_WAITING")self.skipWaiting();
+});
+self.addEventListener("fetch",event=>{
+ const request=event.request;
+ if(request.method!=="GET"||new URL(request.url).origin!==self.location.origin)return;
+ event.respondWith((async()=>{
+  const cache=await caches.open(CACHE);
+  try{
+   const response=await fetch(request,{cache:"no-store"});
+   if(response&&response.ok)event.waitUntil(cache.put(request,response.clone()));
+   return response;
+  }catch(error){
+   const cached=await cache.match(request);
+   if(cached)return cached;
+   if(request.mode==="navigate"){
+    const fallback=await cache.match("./index.html");
+    if(fallback)return fallback;
+   }
+   throw error;
+  }
+ })());
+});
