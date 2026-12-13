@@ -423,7 +423,7 @@ const lockpicking=make("lockpicking","Ödland-Schlossknacker","Abenteuer","⚿",
  function updateProgress(){const pct=Math.min(100,Math.round(progress/90*100));root.querySelector("#lpProgress").style.width=pct+"%";root.querySelector("#lpProgressText").textContent=pct+"%";cylinder.style.transform="rotate("+progress+"deg)";root.querySelector("#lpMark").textContent=Math.round(progress)+"°";}
  function scheduleNext(){isHolding=false;stopTurning();angle.disabled=true;face.classList.add("disabled");feedback.textContent="Schloss abgeschlossen. Das nächste Schloss wird vorbereitet …";advanceTimer=setTimeout(()=>{if(!ended)newLock();},1000);}
  function newLock(){
-  clearTimers();round++;picks=3;progress=0;stress=0;broken=false;open=false;atStop=false;isHolding=false;angle.disabled=false;angle.value=90;target=Math.round(18+Math.random()*144);
+  clearTimers();pressureTimer=setInterval(()=>{if(atStop&&isHolding&&!ended&&!open&&!broken){stress++;if(stress>=9)breakPick();}},100);round++;picks=3;progress=0;stress=0;broken=false;open=false;atStop=false;isHolding=false;angle.disabled=false;angle.value=90;target=Math.round(18+Math.random()*144);
   root.querySelector("#lpRound").textContent="SCHLOSS "+String(round).padStart(2,"0");root.querySelector("#lpPicks").textContent=picks;root.querySelector("#lpSolved").textContent=solved;root.querySelector("#lpScore").textContent=score;
   face.classList.remove("unlocked","jammed","disabled","turning");feedback.textContent="Halte das Schloss gedrückt, um den Zylinder zu drehen.";status.textContent="Neues Schloss · Drei Dietriche verfügbar.";updateAngle();updateProgress();
  }
@@ -449,7 +449,6 @@ const lockpicking=make("lockpicking","Ödland-Schlossknacker","Abenteuer","⚿",
  face.addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&!isHolding){e.preventDefault();isHolding=true;startTurning();}});
  face.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter")releaseTurn();});
  angle.oninput=()=>{if(turnTimer)stopTurning();atStop=false;stress=0;updateAngle();face.classList.remove("jammed");feedback.textContent="Winkel geändert. Drehe erneut direkt am Schloss.";};
- pressureTimer=setInterval(()=>{if(atStop&&isHolding&&!ended&&!open&&!broken){stress++;if(stress>=9)breakPick();}},100);
  root.querySelector("#lpStop").onclick=()=>finishSession("Du hast die Tresorarbeit beendet");
  newLock();
 });const nonogram=make("nonogram","Pixel-Logik","Logik","▦","#315b55","Entschlüssle versteckte Pixelbilder anhand der Zahlenhinweise.",(root,{finish})=>{
