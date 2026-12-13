@@ -221,33 +221,31 @@ const mastermind=make("mastermind","Codeknacker","Logik & Rätsel","🔐","#4b3b
 });
 
 
-const schaltkreis=make("schaltkreis","Logik-Labor","Technik & Logik","💡","#254d58","Verdrahte vorgegebene Logikgatter so, dass die geforderte Wahrheitstabelle entsteht.",(root,{finish})=>{
- shell(root,"Logik-Labor","Verbinde die Ausgänge der Bauteile mit den richtigen Eingängen. Die Lampe muss für alle vier Eingangskombinationen das geforderte Ergebnis liefern.",'<div class="scoreline">Aufgabe <b id="logicLevel">1 / 8</b> · Verbindungen <b id="logicWires">0</b></div><div class="logic-task"><strong id="logicTitle"></strong><p id="logicPrompt"></p><div class="logic-target" id="logicTarget"></div></div><div class="logic-board" id="logicBoard"><svg class="logic-wires" id="logicSvg" aria-hidden="true"></svg><div class="logic-nodes" id="logicNodes"></div></div><div class="logic-controls"><div class="logic-hint" id="logicHint">Wähle zuerst einen Ausgang und danach den passenden Eingang.</div><button class="secondary" id="logicUndo">Letzte Verbindung lösen</button><button class="secondary" id="logicReset">Aufgabe zurücksetzen</button></div><div class="logic-truth"><strong>Prüftabelle</strong><div id="logicTruth"></div></div><p class="game-status" id="logicStatus">Verbinde alle Eingänge. Eine Leitung entsteht durch Ausgang → Eingang.</p><div class="circuit-actions"><button class="primary" id="logicNext" disabled>Nächste Aufgabe</button></div><details class="circuit-reference"><summary>Logikgatter-Lexikon</summary><div class="circuit-reference-grid"><span>∧ <b>UND (AND)</b><small>Ausgang ist 1, wenn beide Eingänge 1 sind.</small></span><span>∨ <b>ODER (OR)</b><small>Ausgang ist 1, wenn mindestens ein Eingang 1 ist.</small></span><span>⊕ <b>Exklusiv-ODER (XOR)</b><small>Ausgang ist 1, wenn genau ein Eingang 1 ist.</small></span><span>¬ <b>NICHT (NOT)</b><small>Kehrt das Eingangssignal um.</small></span></div></details>');
+const schaltkreis=make("schaltkreis","Logik-Labor","Technik & Logik","💡","#254d58","Verdrahte Logikgatter und erfülle die geforderte Wahrheitstabelle.",(root,{finish})=>{
+ shell(root,"Logik-Labor","Baue die geforderte Schaltung. Wähle einen OUT-Anschluss und danach den passenden IN-Anschluss. Jede Aufgabe ist lösbar – Rückgängig hilft bei Fehlern.",'<div class="logic-layout"><section class="logic-main"><div class="logic-task"><div class="logic-task-top"><span class="logic-kicker">SCHALTPLAN</span><span class="logic-level" id="logicLevel">1 / 8</span></div><strong id="logicTitle"></strong><p id="logicPrompt"></p><div class="logic-target" id="logicTarget"></div></div><div class="logic-board" id="logicBoard"><svg class="logic-wires" id="logicSvg" aria-hidden="true"></svg><div class="logic-nodes" id="logicNodes"></div></div><div class="logic-controls"><div class="logic-hint" id="logicHint" aria-live="polite">1. Ausgang OUT auswählen · 2. Eingang IN verbinden</div><div class="logic-buttons"><button class="secondary" id="logicUndo">↶ Rückgängig</button><button class="secondary" id="logicReset">Neu starten</button></div></div><p class="game-status" id="logicStatus" aria-live="polite">Verbinde die Bauteile von links nach rechts.</p><button class="primary logic-next" id="logicNext" disabled>Nächste Aufgabe →</button></section><aside class="logic-aside"><section class="logic-truth"><strong>Wahrheitstabelle</strong><p>Deine Schaltung wird mit allen vier Schalterstellungen getestet.</p><div id="logicTruth"></div></section><details class="circuit-reference"><summary>Logikgatter-Lexikon</summary><div class="circuit-reference-grid"><span>∧ <b>UND (AND)</b><small>1 nur wenn beide Eingänge 1 sind.</small></span><span>∨ <b>ODER (OR)</b><small>1 wenn mindestens ein Eingang 1 ist.</small></span><span>⊕ <b>XOR</b><small>1 wenn genau ein Eingang 1 ist.</small></span><span>¬ <b>NICHT (NOT)</b><small>Kehrt das Signal um.</small></span></div></details><div class="logic-key"><b>Anschlüsse</b><span><i class="key-out"></i> Ausgang OUT</span><span><i class="key-in"></i> Eingang IN</span><span><i class="key-live"></i> Korrekt verbunden</span></div></aside></div>');
  const rounds=[
-  {title:"Aufgabe 1 · UND-Schaltung",prompt:"Baue eine UND-Schaltung: Die Lampe darf nur leuchten, wenn A UND B eingeschaltet sind.",target:"0001",gates:[["g1","AND"]]},
-  {title:"Aufgabe 2 · ODER-Schaltung",prompt:"Die Lampe soll leuchten, sobald A ODER B eingeschaltet ist – auch wenn beide an sind.",target:"0111",gates:[["g1","OR"]]},
-  {title:"Aufgabe 3 · Exklusiv-ODER",prompt:"Die Lampe soll nur leuchten, wenn genau einer der beiden Schalter eingeschaltet ist.",target:"0110",gates:[["g1","XOR"]]},
-  {title:"Aufgabe 4 · NAND",prompt:"Erzeuge das Gegenteil einer UND-Schaltung. Die Lampe leuchtet also in allen Fällen außer A=1 und B=1.",target:"1110",gates:[["g1","AND"],["g2","NOT"]]},
-  {title:"Aufgabe 5 · NOR",prompt:"Erzeuge das Gegenteil einer ODER-Schaltung. Nur bei A=0 und B=0 leuchtet die Lampe.",target:"1000",gates:[["g1","OR"],["g2","NOT"]]},
-  {title:"Aufgabe 6 · XNOR",prompt:"Die Lampe soll leuchten, wenn A und B denselben Zustand haben.",target:"1001",gates:[["g1","XOR"],["g2","NOT"]]},
-  {title:"Aufgabe 7 · Doppelte Umkehr",prompt:"Nutze alle drei Gatter: Das Signal soll zweimal umgekehrt werden und am Ende wieder der UND-Funktion entsprechen.",target:"0001",gates:[["g1","AND"],["g2","NOT"],["g3","NOT"]]},
-  {title:"Aufgabe 8 · Kombinationsschaltung",prompt:"Baue die ODER-Funktion aus XOR, UND und ODER auf: Das XOR-Ergebnis und das UND-Ergebnis werden am letzten ODER-Gatter zusammengeführt.",target:"0111",gates:[["g1","XOR"],["g2","AND"],["g3","OR"]]}
+  {title:"01 · UND-Gatter",prompt:"Die Lampe soll nur leuchten, wenn A UND B eingeschaltet sind.",target:"0001",gates:[["g1","AND"]],solution:{"g1:in1":"A","g1:in2":"B","L:in1":"g1"}},
+  {title:"02 · ODER-Gatter",prompt:"Die Lampe soll leuchten, sobald A ODER B eingeschaltet ist – auch wenn beide an sind.",target:"0111",gates:[["g1","OR"]],solution:{"g1:in1":"A","g1:in2":"B","L:in1":"g1"}},
+  {title:"03 · Exklusiv-ODER",prompt:"Die Lampe soll nur leuchten, wenn genau einer der beiden Schalter eingeschaltet ist.",target:"0110",gates:[["g1","XOR"]],solution:{"g1:in1":"A","g1:in2":"B","L:in1":"g1"}},
+  {title:"04 · NAND-Schaltung",prompt:"Die Lampe leuchtet in allen Fällen außer dann, wenn A und B beide eingeschaltet sind.",target:"1110",gates:[["g1","AND"],["g2","NOT"]],solution:{"g1:in1":"A","g1:in2":"B","g2:in1":"g1","L:in1":"g2"}},
+  {title:"05 · NOR-Schaltung",prompt:"Nur wenn A und B beide ausgeschaltet sind, darf die Lampe leuchten.",target:"1000",gates:[["g1","OR"],["g2","NOT"]],solution:{"g1:in1":"A","g1:in2":"B","g2:in1":"g1","L:in1":"g2"}},
+  {title:"06 · XNOR-Schaltung",prompt:"Die Lampe soll leuchten, wenn A und B denselben Zustand haben.",target:"1001",gates:[["g1","XOR"],["g2","NOT"]],solution:{"g1:in1":"A","g1:in2":"B","g2:in1":"g1","L:in1":"g2"}},
+  {title:"07 · Doppelte Umkehr",prompt:"Verbinde UND mit zwei NICHT-Gattern. Das Signal soll zweimal umgekehrt werden und wieder der UND-Funktion entsprechen.",target:"0001",gates:[["g1","AND"],["g2","NOT"],["g3","NOT"]],solution:{"g1:in1":"A","g1:in2":"B","g2:in1":"g1","g3:in1":"g2","L:in1":"g3"}},
+  {title:"08 · Kombinationsschaltung",prompt:"Baue ODER aus XOR und UND: Beide Ergebnisse gehen in das letzte ODER-Gatter.",target:"0111",gates:[["g1","XOR"],["g2","AND"],["g3","OR"]],solution:{"g1:in1":"A","g1:in2":"B","g2:in1":"A","g2:in2":"B","g3:in1":"g1","g3:in2":"g2","L:in1":"g3"}}
  ];
  const gateInfo={AND:{symbol:"∧",name:"UND",inputs:2},OR:{symbol:"∨",name:"ODER",inputs:2},XOR:{symbol:"⊕",name:"XOR",inputs:2},NOT:{symbol:"¬",name:"NICHT",inputs:1}};
- let level=0,connections={},selectedOutput=null,won=false;
+ let level=0,connections={},history=[],selectedOutput=null,won=false;
  const board=root.querySelector("#logicBoard"),nodes=root.querySelector("#logicNodes"),svg=root.querySelector("#logicSvg"),status=root.querySelector("#logicStatus"),next=root.querySelector("#logicNext");
- const current=()=>rounds[level];
+ const current=()=>rounds[level],inputKey=(id,n)=>id+":in"+n;
  const allNodes=()=>[{id:"A",kind:"source",name:"Schalter A",symbol:"A"},{id:"B",kind:"source",name:"Schalter B",symbol:"B"},...current().gates.map(([id,type])=>({id,kind:"gate",type,name:gateInfo[type].name,symbol:gateInfo[type].symbol})),{id:"L",kind:"lamp",name:"Kontrolllampe",symbol:"💡"}];
- const inputKey=(id,n)=>id+":in"+n;
  function port(id,kind,label){return '<button type="button" class="logic-port '+kind+'" data-node="'+id+'" data-port="'+kind+'" '+(kind==="input"?'data-input="'+label+'"':'')+' aria-label="'+(kind==="output"?"Ausgang ":"Eingang ")+id+'">'+(kind==="output"?"OUT":label)+'</button>';}
  function renderNodes(){
-  const list=allNodes();
-  nodes.innerHTML=list.map(n=>{
+  nodes.innerHTML=allNodes().map(n=>{
    let ins="",out="";
    if(n.kind==="source")out=port(n.id,"output","OUT");
    if(n.kind==="gate"){for(let i=1;i<=gateInfo[n.type].inputs;i++)ins+=port(n.id,"input","IN"+i);out=port(n.id,"output","OUT");}
    if(n.kind==="lamp")ins=port(n.id,"input","IN");
-   return '<article class="logic-node '+n.kind+'" data-card="'+n.id+'"><div class="logic-node-head"><span class="logic-symbol">'+n.symbol+'</span><span><b>'+n.name+'</b><small>'+(n.kind==="gate"?n.type:n.kind==="source"?"Eingangssignal":"Ziel")+'</small></span></div><div class="logic-ports">'+(ins?'<div class="logic-inputs">'+ins+'</div>':'<span class="logic-port-space"></span>')+(out?'<div class="logic-output">'+out+'</div>':'')+'</div></article>';
+   return '<article class="logic-node '+n.kind+'" data-card="'+n.id+'"><div class="logic-node-head"><span class="logic-symbol">'+n.symbol+'</span><span><b>'+n.name+'</b><small>'+(n.kind==="gate"?n.type:n.kind==="source"?"EINGANG":"AUSGABE")+'</small></span></div><div class="logic-ports">'+(ins?'<div class="logic-inputs">'+ins+'</div>':'<span class="logic-port-space"></span>')+(out?'<div class="logic-output">'+out+'</div>':'')+'</div></article>';
   }).join("");
   requestAnimationFrame(drawWires);
  }
@@ -261,69 +259,105 @@ const schaltkreis=make("schaltkreis","Logik-Labor","Technik & Logik","💡","#25
    if(!from||!to)return;
    const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();
    const x1=a.left+a.width/2-rect.left,y1=a.top+a.height/2-rect.top,x2=b.left+b.width/2-rect.left,y2=b.top+b.height/2-rect.top;
-   const curve=Math.max(28,Math.abs(x2-x1)*.42);
+   const dx=Math.max(34,(x2-x1)*.48);
    const path=document.createElementNS("http://www.w3.org/2000/svg","path");
-   path.setAttribute("d","M "+x1+" "+y1+" C "+(x1+curve)+" "+y1+", "+(x2-curve)+" "+y2+", "+x2+" "+y2);
+   path.setAttribute("d","M "+x1+" "+y1+" C "+(x1+dx)+" "+y1+", "+(x2-dx)+" "+y2+", "+x2+" "+y2);
    path.setAttribute("class","logic-wire");svg.appendChild(path);
   });
  }
- function evaluate(a,b){
+ function evaluate(a,b,map=connections){
   const visit=(id,path)=>{
    if(id==="A")return a;if(id==="B")return b;
    if(path.has(id))return null;
    const gate=current().gates.find(x=>x[0]===id);if(!gate)return null;
-   const [gid,type]=gate,inputs=gateInfo[type].inputs,vals=[],nextPath=new Set(path);nextPath.add(id);
-   for(let i=1;i<=inputs;i++){const source=connections[inputKey(gid,i)];if(!source)return null;const v=visit(source,nextPath);if(v===null)return null;vals.push(v);}
+   const [gid,type]=gate,vals=[],nextPath=new Set(path);nextPath.add(id);
+   for(let i=1;i<=gateInfo[type].inputs;i++){const source=map[inputKey(gid,i)];if(!source)return null;const v=visit(source,nextPath);if(v===null)return null;vals.push(v);}
    if(type==="AND")return vals[0]&vals[1];
    if(type==="OR")return vals[0]|vals[1];
    if(type==="XOR")return vals[0]^vals[1];
    if(type==="NOT")return vals[0]?0:1;
    return null;
   };
-  const source=connections[inputKey("L",1)];return source?visit(source,new Set()):null;
+  const source=map[inputKey("L",1)];return source?visit(source,new Set()):null;
+ }
+ function truthString(map=connections){return [[0,0],[0,1],[1,0],[1,1]].map(([a,b])=>{const v=evaluate(a,b,map);return v===null?"–":String(v);}).join("");}
+ function verifyBuiltInSolutions(){
+  return rounds.every(r=>{
+   const old=level;level=rounds.indexOf(r);
+   const ok=truthString(r.solution)===r.target;
+   level=old;return ok;
+  });
  }
  function connectedGateIds(){
-  const seen=new Set(),visit=id=>{if(seen.has(id))return;seen.add(id);if(id==="A"||id==="B")return;const gate=current().gates.find(x=>x[0]===id);if(gate){for(let i=1;i<=gateInfo[gate[1]].inputs;i++){const s=connections[inputKey(id,i)];if(s)visit(s);}}};
+  const seen=new Set(),visit=id=>{if(seen.has(id))return;seen.add(id);const gate=current().gates.find(x=>x[0]===id);if(gate)for(let i=1;i<=gateInfo[gate[1]].inputs;i++){const s=connections[inputKey(id,i)];if(s)visit(s);}};
   const source=connections[inputKey("L",1)];if(source)visit(source);return seen;
  }
- function truthString(){return [[0,0],[0,1],[1,0],[1,1]].map(([a,b])=>{const v=evaluate(a,b,new Set());return v===null?"–":String(v);}).join("");}
+ function wouldCreateCycle(source,target){
+  const stack=[target],seen=new Set();
+  while(stack.length){const id=stack.pop();if(id===source)return true;if(seen.has(id))continue;seen.add(id);
+   for(const [key,from] of Object.entries(connections)){if(from===id)stack.push(key.split(":in")[0]);}
+  }
+  return false;
+ }
  function updateTruth(){
   const got=truthString(),target=current().target;
-  root.querySelector("#logicTruth").innerHTML='<div class="logic-truth-row"><span>A</span><span>B</span><span>Ausgang</span><span>Ziel</span></div>'+[[0,0],[0,1],[1,0],[1,1]].map(([a,b],i)=>'<div class="logic-truth-row"><span>'+a+'</span><span>'+b+'</span><b class="'+(got[i]===target[i]?"truth-match":"")+'">'+got[i]+'</b><b>'+target[i]+'</b></div>').join("");
+  root.querySelector("#logicTruth").innerHTML='<div class="logic-truth-row"><span>A</span><span>B</span><span>IST</span><span>SOLL</span></div>'+[[0,0],[0,1],[1,0],[1,1]].map(([a,b],i)=>'<div class="logic-truth-row"><span>'+a+'</span><span>'+b+'</span><b class="'+(got[i]===target[i]?"truth-match":"")+'">'+got[i]+'</b><b>'+target[i]+'</b></div>').join("");
   return got;
  }
  function check(){
-  const got=updateTruth(),gates=current().gates.map(x=>x[0]),used=connectedGateIds(),allGatesUsed=gates.every(id=>used.has(id)),complete=Object.keys(connections).length===current().gates.reduce((n,g)=>n+gateInfo[g[1]].inputs,0)+1;
+  const got=updateTruth(),gates=current().gates.map(x=>x[0]),used=connectedGateIds();
+  const required=current().gates.reduce((n,g)=>n+gateInfo[g[1]].inputs,0)+1;
+  const complete=Object.keys(connections).length===required,allGatesUsed=gates.every(id=>used.has(id));
   const success=complete&&allGatesUsed&&got===current().target;
-  nodes.querySelectorAll(".logic-node").forEach(card=>{const id=card.dataset.card;card.classList.toggle("logic-active",used.has(id));});
-  if(success&&!won){won=true;next.disabled=false;const points=400+level*175;status.textContent="Richtig! Deine Schaltung erfüllt die Wahrheitstabelle. +"+points+" Punkte.";finish(points);}
+  nodes.querySelectorAll(".logic-node").forEach(card=>card.classList.toggle("logic-active",used.has(card.dataset.card)));
+  if(success&&!won){won=true;next.disabled=false;const points=400+level*175;status.textContent="Geschafft! Alle vier Testfälle stimmen. +"+points+" Punkte.";finish(points);}
   else if(won)status.textContent="Aufgabe gelöst. Weiter zur nächsten Schaltung!";
-  else if(!connections[inputKey("L",1)])status.textContent="Verbinde den Ausgang des letzten Gatters mit der Kontrolllampe.";
-  else if(!complete)status.textContent="Es fehlen noch "+(current().gates.reduce((n,g)=>n+gateInfo[g[1]].inputs,0)+1-Object.keys(connections).length)+" Verbindung(en).";
-  else if(!allGatesUsed)status.textContent="Noch nicht alle vorgegebenen Gatter sind Teil des Signalwegs.";
-  else if(got.includes("–"))status.textContent="Ein Signalweg ist unvollständig oder führt im Kreis.";
-  else status.textContent="Die Schaltung funktioniert, aber die Wahrheitstabelle stimmt noch nicht. Ändere die Verdrahtung.";
+  else if(!connections[inputKey("L",1)])status.textContent="Verbinde den letzten Ausgang mit der Kontrolllampe.";
+  else if(!complete)status.textContent="Es fehlen noch "+(required-Object.keys(connections).length)+" Verbindung(en).";
+  else if(!allGatesUsed)status.textContent="Noch nicht alle vorgegebenen Gatter sind mit der Lampe verbunden.";
+  else if(got.includes("–"))status.textContent="Signalweg unvollständig. Prüfe, ob jedes Gatter einen Eingang hat.";
+  else status.textContent=got===current().target?"Fast geschafft – prüfe die fehlenden Verbindungen.":"Die Logik stimmt noch nicht. Vergleiche IST und SOLL in der Tabelle.";
   root.querySelector("#logicWires").textContent=Object.keys(connections).length;
   return success;
  }
- function refresh(){drawWires();check();nodes.querySelectorAll(".logic-port.input").forEach(p=>{const k=inputKey(p.dataset.node,p.dataset.input.slice(2));p.classList.toggle("connected",!!connections[k]);});}
- function reset(){connections={};selectedOutput=null;won=false;next.disabled=true;nodes.querySelectorAll(".logic-port").forEach(p=>p.classList.remove("chosen"));root.querySelector("#logicHint").textContent="Wähle zuerst einen Ausgang und danach den passenden Eingang.";renderNodes();updateTruth();root.querySelector("#logicWires").textContent="0";status.textContent="Verbinde alle Gatter in der richtigen Reihenfolge.";}
+ function refresh(){
+  drawWires();check();
+  nodes.querySelectorAll(".logic-port.input").forEach(p=>{const k=inputKey(p.dataset.node,p.dataset.input.slice(2));p.classList.toggle("connected",!!connections[k]);});
+  nodes.querySelectorAll(".logic-port.output").forEach(p=>p.classList.toggle("chosen",p.dataset.node===selectedOutput));
+ }
+ function reset(){connections={};history=[];selectedOutput=null;won=false;next.disabled=true;root.querySelector("#logicHint").textContent="1. Ausgang OUT auswählen · 2. Eingang IN verbinden";renderNodes();refresh();status.textContent="Aufgabe zurückgesetzt. Du kannst neu verdrahten.";}
  nodes.addEventListener("click",e=>{
   const p=e.target.closest(".logic-port");if(!p||won)return;
   if(p.dataset.port==="output"){
-   selectedOutput=p.dataset.node;nodes.querySelectorAll(".logic-port").forEach(x=>x.classList.remove("chosen"));p.classList.add("chosen");root.querySelector("#logicHint").textContent="Ausgang "+selectedOutput+" gewählt. Tippe jetzt einen Eingang an.";return;
+   selectedOutput=p.dataset.node;
+   root.querySelector("#logicHint").textContent="Ausgang "+selectedOutput+" ausgewählt. Jetzt den gewünschten Eingang antippen.";
+   refresh();return;
   }
-  if(!selectedOutput){root.querySelector("#logicHint").textContent="Wähle zuerst einen Ausgang (OUT).";return;}
-  const id=p.dataset.node,input=p.dataset.input.slice(2),key=inputKey(id,input);
-  if(selectedOutput===id){root.querySelector("#logicHint").textContent="Ein Bauteil kann nicht mit sich selbst verbunden werden.";return;}
-  if(connections[key]){root.querySelector("#logicHint").textContent="Dieser Eingang ist bereits belegt. Löse erst die alte Verbindung.";return;}
-  connections[key]=selectedOutput;selectedOutput=null;nodes.querySelectorAll(".logic-port").forEach(x=>x.classList.remove("chosen"));root.querySelector("#logicHint").textContent="Verbindung gesetzt. Du kannst den nächsten Ausgang wählen.";refresh();
+  if(!selectedOutput){root.querySelector("#logicHint").textContent="Wähle zuerst einen Ausgang OUT.";return;}
+  const target=p.dataset.node,input=p.dataset.input.slice(2),key=inputKey(target,input),old=connections[key];
+  if(wouldCreateCycle(selectedOutput,target)){root.querySelector("#logicHint").textContent="Diese Verbindung würde einen Kreis erzeugen. Verbinde das Signal in Richtung Lampe.";return;}
+  history.push({...connections});connections[key]=selectedOutput;selectedOutput=null;
+  root.querySelector("#logicHint").textContent=old?"Verbindung ersetzt.":"Verbindung gesetzt.";
+  refresh();
  });
- root.querySelector("#logicUndo").onclick=()=>{const keys=Object.keys(connections);if(!keys.length)return;delete connections[keys[keys.length-1]];won=false;next.disabled=true;refresh();};
+ root.querySelector("#logicUndo").onclick=()=>{if(!history.length)return;connections=history.pop();selectedOutput=null;won=false;next.disabled=true;root.querySelector("#logicHint").textContent="Letzte Änderung rückgängig gemacht.";refresh();};
  root.querySelector("#logicReset").onclick=reset;
- next.onclick=()=>{if(!won)return;if(level<rounds.length-1){level++;localStorage.setItem("denkspiel_logic_level",String(level));load();}else{level=0;localStorage.setItem("denkspiel_logic_level","0");load();}};
- function load(){won=false;next.disabled=true;selectedOutput=null;connections={};root.querySelector("#logicLevel").textContent=(level+1)+" / "+rounds.length;root.querySelector("#logicTitle").textContent=current().title;root.querySelector("#logicPrompt").textContent=current().prompt;root.querySelector("#logicTarget").innerHTML='<span>Gefordert: </span>'+current().target.split("").map((v,i)=>'<b>'+v+'</b>').join("")+' <small>(A,B = 00 · 01 · 10 · 11)</small>';renderNodes();updateTruth();root.querySelector("#logicWires").textContent="0";status.textContent="Verbinde die Bauteile von den Schaltern bis zur Lampe.";root.querySelector("#logicHint").textContent="Wähle zuerst einen Ausgang und danach den passenden Eingang.";}
- const resizeObserver=typeof ResizeObserver!=="undefined"?new ResizeObserver(drawWires):null;if(resizeObserver)resizeObserver.observe(board);window.addEventListener("resize",drawWires);load();
+ next.onclick=()=>{if(!won)return;level=(level+1)%rounds.length;load();};
+ function load(){
+  won=false;connections={};history=[];selectedOutput=null;next.disabled=true;
+  root.querySelector("#logicLevel").textContent=(level+1)+" / "+rounds.length;
+  root.querySelector("#logicTitle").textContent=current().title;
+  root.querySelector("#logicPrompt").textContent=current().prompt;
+  root.querySelector("#logicTarget").innerHTML='<span>GEFORDERT</span>'+current().target.split("").map((v,i)=>'<b>'+v+'</b>').join("")+' <small>Reihenfolge: A/B = 00 · 01 · 10 · 11</small>';
+  renderNodes();refresh();
+  status.textContent="Verbinde die Bauteile von links nach rechts.";
+  root.querySelector("#logicHint").textContent="1. Ausgang OUT auswählen · 2. Eingang IN verbinden";
+ }
+ if(!verifyBuiltInSolutions())throw new Error("Interner Fehler: Mindestens eine Logik-Aufgabe ist nicht lösbar.");
+ const resizeObserver=typeof ResizeObserver!=="undefined"?new ResizeObserver(drawWires):null;
+ if(resizeObserver)resizeObserver.observe(board);
+ window.addEventListener("resize",drawWires);
+ load();
 });
 
 export const games=[simon,numbers,reaction,math,pattern,sliding,sudoku,crossword,pairs,wordmix,game2048,quiz,mastermind,schaltkreis];
