@@ -221,107 +221,110 @@ const mastermind=make("mastermind","Codeknacker","Logik & Rätsel","🔐","#4b3b
 });
 
 
-const schaltkreis=make("schaltkreis","Schaltkreis","Technik & Logik","💡","#254d58","Baue auf einem 2D-Spielfeld komplette Stromkreise aus allen vorgegebenen Bauteilen.",(root,{finish})=>{
- shell(root,"Schaltkreis","Elektronik-Werkstatt: Platziere jedes Bauteil auf dem Raster, drehe die Elemente und verbinde Batterie und Lampe zu einem geschlossenen Stromkreis.",'<div class="scoreline">Schaltung <b id="circuitLevel">1 / 8</b> · Teile <b id="circuitPlaced">0 / 0</b></div><div class="circuit-task"><strong id="circuitTitle"></strong><p id="circuitPrompt"></p></div><div class="circuit-workbench"><div class="circuit-board circuit-grid" id="circuitBoard" aria-label="2D-Spielfeld für den Stromkreis"></div><div class="circuit-side"><strong>Bauteile dieser Runde</strong><p class="circuit-help">Bauteil auswählen und dann ein freies Feld antippen. Bereits platzierte Leitungen antippen, um sie zu drehen.</p><div id="circuitTray" class="circuit-tray"></div><div class="circuit-tools"><button class="secondary" id="circuitRotate">↻ Drehen</button><button class="secondary" id="circuitErase">⌫ Entfernen</button><button class="secondary" id="circuitSwitch">Schalter EIN/AUS</button><button class="secondary" id="circuitClear">Neu aufbauen</button></div><div id="circuitSelection" class="circuit-selection">Wähle ein Bauteil aus.</div></div></div><div class="circuit-result" id="circuitResult"></div><p class="game-status" id="circuitStatus">Verbinde alle Bauteile lückenlos von der Batterie bis zur Lampe.</p><div class="circuit-actions"><button class="secondary" id="circuitReset">Runde zurücksetzen</button><button class="primary" id="circuitNext" disabled>Nächste Runde</button></div><details class="circuit-reference"><summary>Bauteile-Lexikon</summary><div class="circuit-reference-grid"><span>🔋 <b>Batterie</b><small>Startpunkt des Stroms.</small></span><span>💡 <b>Lampe</b><small>Leuchtet bei geschlossenem Stromkreis.</small></span><span>〰️ <b>Leitung</b><small>Verbindet benachbarte Bauteile.</small></span><span>🎚️ <b>Schalter</b><small>Unterbricht oder schließt den Stromkreis.</small></span><span>▤ <b>Widerstand</b><small>Teil des Stromwegs.</small></span><span>⌁ <b>Sicherung</b><small>Muss ebenfalls korrekt eingebaut sein.</small></span></div></details>');
+const schaltkreis=make("schaltkreis","Logik-Labor","Technik & Logik","💡","#254d58","Verdrahte vorgegebene Logikgatter so, dass die geforderte Wahrheitstabelle entsteht.",(root,{finish})=>{
+ shell(root,"Logik-Labor","Verbinde die Ausgänge der Bauteile mit den richtigen Eingängen. Die Lampe muss für alle vier Eingangskombinationen das geforderte Ergebnis liefern.",'<div class="scoreline">Aufgabe <b id="logicLevel">1 / 8</b> · Verbindungen <b id="logicWires">0</b></div><div class="logic-task"><strong id="logicTitle"></strong><p id="logicPrompt"></p><div class="logic-target" id="logicTarget"></div></div><div class="logic-board" id="logicBoard"><svg class="logic-wires" id="logicSvg" aria-hidden="true"></svg><div class="logic-nodes" id="logicNodes"></div></div><div class="logic-controls"><div class="logic-hint" id="logicHint">Wähle zuerst einen Ausgang und danach den passenden Eingang.</div><button class="secondary" id="logicUndo">Letzte Verbindung lösen</button><button class="secondary" id="logicReset">Aufgabe zurücksetzen</button></div><div class="logic-truth"><strong>Prüftabelle</strong><div id="logicTruth"></div></div><p class="game-status" id="logicStatus">Verbinde alle Eingänge. Eine Leitung entsteht durch Ausgang → Eingang.</p><div class="circuit-actions"><button class="primary" id="logicNext" disabled>Nächste Aufgabe</button></div><details class="circuit-reference"><summary>Logikgatter-Lexikon</summary><div class="circuit-reference-grid"><span>∧ <b>UND (AND)</b><small>Ausgang ist 1, wenn beide Eingänge 1 sind.</small></span><span>∨ <b>ODER (OR)</b><small>Ausgang ist 1, wenn mindestens ein Eingang 1 ist.</small></span><span>⊕ <b>Exklusiv-ODER (XOR)</b><small>Ausgang ist 1, wenn genau ein Eingang 1 ist.</small></span><span>¬ <b>NICHT (NOT)</b><small>Kehrt das Eingangssignal um.</small></span></div></details>');
  const rounds=[
-  {title:"Der erste Stromkreis",prompt:"Baue einen geschlossenen Weg von der Batterie zur Lampe. Verwende jedes Teil.",parts:["battery","wire","wire","elbow","elbow","switch","lamp"]},
-  {title:"Um die Ecke",prompt:"Führe den Stromweg mit mehreren Ecken um das Raster. Kein Bauteil darf übrig bleiben.",parts:["battery","wire","wire","wire","elbow","elbow","elbow","switch","lamp"]},
-  {title:"Mit Widerstand",prompt:"Der Widerstand muss in Reihe eingebaut sein. Verbinde alle Teile zu einem einzigen Weg.",parts:["battery","wire","wire","elbow","elbow","switch","resistor","wire","lamp"]},
-  {title:"Langer Leitungsweg",prompt:"Nutze alle Leitungen und Bauteile. Plane den Weg so, dass jedes Teil genau einen Vorgänger und Nachfolger hat.",parts:["battery","wire","wire","wire","wire","elbow","elbow","elbow","switch","resistor","lamp"]},
-  {title:"Doppelte Sicherung",prompt:"Baue Schalter, Widerstand und Sicherung in den Stromkreis ein. Alle Teile müssen verbunden sein.",parts:["battery","wire","wire","elbow","elbow","switch","resistor","fuse","wire","lamp"]},
-  {title:"Viele Richtungswechsel",prompt:"Finde eine passende Anordnung für alle Teile. Achte auf die Anschlüsse an jeder Kachel.",parts:["battery","wire","wire","wire","wire","elbow","elbow","elbow","elbow","switch","resistor","fuse","lamp"]},
-  {title:"Die große Werkstatt",prompt:"Ein langer Stromkreis mit mehreren Bauteilen: Verwende wirklich jedes Teil und schließe alle Kontakte.",parts:["battery","wire","wire","wire","wire","wire","elbow","elbow","elbow","elbow","switch","switch","resistor","fuse","lamp"]},
-  {title:"Meisterprüfung",prompt:"Die anspruchsvollste Schaltung: Baue alle Bauteile ein, verbinde jeden Anschluss und bringe die Lampe zum Leuchten.",parts:["battery","wire","wire","wire","wire","wire","wire","elbow","elbow","elbow","elbow","switch","switch","resistor","fuse","lamp"]}
+  {title:"Aufgabe 1 · UND-Schaltung",prompt:"Baue eine UND-Schaltung: Die Lampe darf nur leuchten, wenn A UND B eingeschaltet sind.",target:"0001",gates:[["g1","AND"]]},
+  {title:"Aufgabe 2 · ODER-Schaltung",prompt:"Die Lampe soll leuchten, sobald A ODER B eingeschaltet ist – auch wenn beide an sind.",target:"0111",gates:[["g1","OR"]]},
+  {title:"Aufgabe 3 · Exklusiv-ODER",prompt:"Die Lampe soll nur leuchten, wenn genau einer der beiden Schalter eingeschaltet ist.",target:"0110",gates:[["g1","XOR"]]},
+  {title:"Aufgabe 4 · NAND",prompt:"Erzeuge das Gegenteil einer UND-Schaltung. Die Lampe leuchtet also in allen Fällen außer A=1 und B=1.",target:"1110",gates:[["g1","AND"],["g2","NOT"]]},
+  {title:"Aufgabe 5 · NOR",prompt:"Erzeuge das Gegenteil einer ODER-Schaltung. Nur bei A=0 und B=0 leuchtet die Lampe.",target:"1000",gates:[["g1","OR"],["g2","NOT"]]},
+  {title:"Aufgabe 6 · XNOR",prompt:"Die Lampe soll leuchten, wenn A und B denselben Zustand haben.",target:"1001",gates:[["g1","XOR"],["g2","NOT"]]},
+  {title:"Aufgabe 7 · Doppelte Umkehr",prompt:"Nutze alle drei Gatter: Das Signal soll zweimal umgekehrt werden und am Ende wieder der UND-Funktion entsprechen.",target:"0001",gates:[["g1","AND"],["g2","NOT"],["g3","NOT"]]},
+  {title:"Aufgabe 8 · Kombinationsschaltung",prompt:"Baue die ODER-Funktion aus XOR, UND und ODER auf: Das XOR-Ergebnis und das UND-Ergebnis werden am letzten ODER-Gatter zusammengeführt.",target:"0111",gates:[["g1","XOR"],["g2","AND"],["g3","OR"]]}
  ];
- const meta={
-  battery:{name:"Batterie",icon:"🔋",ports:["E"]},
-  lamp:{name:"Lampe",icon:"💡",ports:["W"]},
-  wire:{name:"Leitung",icon:"━",ports:["W","E"]},
-  elbow:{name:"Eckleitung",icon:"└",ports:["N","E"]},
-  switch:{name:"Schalter",icon:"🎚️",ports:["W","E"]},
-  resistor:{name:"Widerstand",icon:"▤",ports:["W","E"]},
-  fuse:{name:"Sicherung",icon:"⌁",ports:["W","E"]}
- };
- const dirs=["N","E","S","W"],delta={N:[-1,0],E:[0,1],S:[1,0],W:[0,-1]},opposite={N:"S",E:"W",S:"N",W:"E"};
- let level=Math.max(0,Math.min(rounds.length-1,Number(localStorage.getItem("denkspiel_circuit_level")||0)));
- let cells=Array(36).fill(null),selected=null,rotation=0,erase=false,toggleSwitch=false,won=false;
- const board=root.querySelector("#circuitBoard"),tray=root.querySelector("#circuitTray"),status=root.querySelector("#circuitStatus"),next=root.querySelector("#circuitNext");
- const rotateDir=(d,n)=>dirs[(dirs.indexOf(d)+n)%4];
- const portsFor=item=>meta[item.type].ports.map(d=>rotateDir(d,item.rotation));
- function inventory(){return rounds[level].parts.reduce((o,p)=>(o[p]=(o[p]||0)+1,o),{});}
- function placed(){return cells.filter(Boolean).length;}
- function tileHTML(item,index){
-  const m=meta[item.type],ports=portsFor(item),powered=item.powered;
-  const arms=dirs.map(d=>'<i class="circuit-arm '+(ports.includes(d)?"arm-"+d:"arm-hidden")+' '+(powered?"arm-live":"")+'"></i>').join("");
-  return '<button class="circuit-cell occupied '+(powered?"cell-powered":"")+' '+(item.type==="battery"?"cell-battery":"")+' '+(item.type==="lamp"&&powered?"cell-lamp-on":"")+'" data-cell="'+index+'" aria-label="'+m.name+'">'+arms+'<span class="circuit-piece">'+(item.type==="switch"?(item.closed?"🔘":"⚪"):m.icon)+'</span><small>'+m.name+'</small></button>';
+ const gateInfo={AND:{symbol:"∧",name:"UND",inputs:2},OR:{symbol:"∨",name:"ODER",inputs:2},XOR:{symbol:"⊕",name:"XOR",inputs:2},NOT:{symbol:"¬",name:"NICHT",inputs:1}};
+ let level=0,connections={},selectedOutput=null,won=false;
+ const board=root.querySelector("#logicBoard"),nodes=root.querySelector("#logicNodes"),svg=root.querySelector("#logicSvg"),status=root.querySelector("#logicStatus"),next=root.querySelector("#logicNext");
+ const current=()=>rounds[level];
+ const allNodes=()=>[{id:"A",kind:"source",name:"Schalter A",symbol:"A"},{id:"B",kind:"source",name:"Schalter B",symbol:"B"},...current().gates.map(([id,type])=>({id,kind:"gate",type,name:gateInfo[type].name,symbol:gateInfo[type].symbol})),{id:"L",kind:"lamp",name:"Kontrolllampe",symbol:"💡"}];
+ const inputKey=(id,n)=>id+":in"+n;
+ function port(id,kind,label){return '<button type="button" class="logic-port '+kind+'" data-node="'+id+'" data-port="'+kind+'" '+(kind==="input"?'data-input="'+label+'"':'')+' aria-label="'+(kind==="output"?"Ausgang ":"Eingang ")+id+'">'+(kind==="output"?"OUT":label)+'</button>';}
+ function renderNodes(){
+  const list=allNodes();
+  nodes.innerHTML=list.map(n=>{
+   let ins="",out="";
+   if(n.kind==="source")out=port(n.id,"output","OUT");
+   if(n.kind==="gate"){for(let i=1;i<=gateInfo[n.type].inputs;i++)ins+=port(n.id,"input","IN"+i);out=port(n.id,"output","OUT");}
+   if(n.kind==="lamp")ins=port(n.id,"input","IN");
+   return '<article class="logic-node '+n.kind+'" data-card="'+n.id+'"><div class="logic-node-head"><span class="logic-symbol">'+n.symbol+'</span><span><b>'+n.name+'</b><small>'+(n.kind==="gate"?n.type:n.kind==="source"?"Eingangssignal":"Ziel")+'</small></span></div><div class="logic-ports">'+(ins?'<div class="logic-inputs">'+ins+'</div>':'<span class="logic-port-space"></span>')+(out?'<div class="logic-output">'+out+'</div>':'')+'</div></article>';
+  }).join("");
+  requestAnimationFrame(drawWires);
  }
- function trayDraw(){
-  const inv=inventory(),used={};cells.forEach(x=>{if(x)used[x.type]=(used[x.type]||0)+1;});
-  tray.innerHTML=Object.keys(inv).map(type=>{const left=inv[type]-(used[type]||0),m=meta[type];return '<button class="circuit-part-choice '+(selected===type&&!erase?"selected":"")+'" data-part="'+type+'" '+(left<=0?"disabled":"")+'><span>'+m.icon+'</span><b>'+m.name+'</b><small>'+left+' / '+inv[type]+' übrig</small></button>';}).join("");
-  root.querySelector("#circuitPlaced").textContent=placed()+" / "+rounds[level].parts.length;
-  root.querySelector("#circuitSelection").textContent=erase?"Entfernmodus: Feld antippen":toggleSwitch?"Schaltermodus: Schalter antippen":selected?"Ausgewählt: "+meta[selected].name+" · Drehung "+(rotation*90)+"°":"Wähle ein Bauteil aus.";
- }
- function evaluate(){
-  const all=rounds[level].parts.length,full=placed()===all;
-  const graph=Array.from({length:36},()=>[]);
-  cells.forEach((item,i)=>{
-   if(!item)return;
-   const r=Math.floor(i/6),c=i%6;
-   for(const d of portsFor(item)){
-    if(item.type==="switch"&&!item.closed)continue;
-    const [dr,dc]=delta[d],nr=r+dr,nc=c+dc;
-    if(nr<0||nr>=6||nc<0||nc>=6)continue;
-    const j=nr*6+nc,other=cells[j];
-    if(other&&!(other.type==="switch"&&!other.closed)&&portsFor(other).includes(opposite[d]))graph[i].push(j);
-   }
+ function drawWires(){
+  const rect=board.getBoundingClientRect();if(!rect.width||!rect.height)return;
+  svg.setAttribute("viewBox","0 0 "+rect.width+" "+rect.height);svg.setAttribute("width",rect.width);svg.setAttribute("height",rect.height);svg.innerHTML="";
+  Object.entries(connections).forEach(([key,source])=>{
+   const [target,input]=key.split(":in");
+   const from=nodes.querySelector('[data-node="'+source+'"][data-port="output"]');
+   const to=nodes.querySelector('[data-node="'+target+'"][data-port="input"][data-input="IN'+input+'"]');
+   if(!from||!to)return;
+   const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();
+   const x1=a.left+a.width/2-rect.left,y1=a.top+a.height/2-rect.top,x2=b.left+b.width/2-rect.left,y2=b.top+b.height/2-rect.top;
+   const curve=Math.max(28,Math.abs(x2-x1)*.42);
+   const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+   path.setAttribute("d","M "+x1+" "+y1+" C "+(x1+curve)+" "+y1+", "+(x2-curve)+" "+y2+", "+x2+" "+y2);
+   path.setAttribute("class","logic-wire");svg.appendChild(path);
   });
-  const start=cells.findIndex(x=>x&&x.type==="battery"),goal=cells.findIndex(x=>x&&x.type==="lamp");
-  let reached=new Set(),queue=start>=0?[start]:[];
-  while(queue.length){const n=queue.shift();if(reached.has(n))continue;reached.add(n);graph[n].forEach(v=>{if(!reached.has(v))queue.push(v);});}
-  const connected=start>=0&&goal>=0&&reached.has(goal);
-  const allConnected=connected&&cells.every((x,i)=>!x||reached.has(i));
-  const degreeOK=cells.every((x,i)=>!x||graph[i].length===(x.type==="battery"||x.type==="lamp"?1:2));
-  const success=full&&allConnected&&degreeOK;
-  cells=cells.map((x,i)=>x?{...x,powered:reached.has(i)&&connected}:null);
-  board.querySelectorAll(".circuit-cell.occupied").forEach((el)=>{const i=Number(el.dataset.cell),item=cells[i];el.classList.toggle("cell-powered",!!item?.powered);el.classList.toggle("cell-lamp-on",item?.type==="lamp"&&success);el.querySelectorAll(".circuit-arm").forEach(arm=>arm.classList.toggle("arm-live",!!item?.powered));});
-  const lamp=root.querySelector("#circuitResult");
-  lamp.innerHTML='<span class="circuit-output '+(success?"output-on":"")+'">'+(success?"💡 Lampe leuchtet!":"💡 Lampe aus")+'</span><span class="circuit-target">Verbunden: <b>'+reached.size+' / '+all+'</b></span>';
-  if(success&&!won){won=true;const points=350+level*175;status.textContent="Perfekt! Alle Bauteile sind korrekt verbunden. +"+points+" Punkte.";next.disabled=false;finish(points);}
-  else if(won)status.textContent="Schaltung geschafft! Du kannst zur nächsten Runde wechseln.";
-  else if(!full)status.textContent="Platziere noch "+(all-placed())+" Bauteil(e) aus der Ablage.";
-  else if(!connected)status.textContent="Noch kein geschlossener Weg von der Batterie zur Lampe. Prüfe die Ausrichtung der Anschlüsse.";
-  else if(!allConnected)status.textContent="Einige Bauteile hängen noch nicht am Hauptstromkreis.";
-  else if(!degreeOK)status.textContent="Prüfe die Anschlüsse: Jedes Leitungs- und Zusatzbauteil braucht zwei Verbindungen.";
-  else status.textContent="Fast geschafft – kontrolliere alle Verbindungen.";
-  trayDraw();
  }
- function draw(){
-  board.innerHTML=cells.map((item,i)=>item?tileHTML(item,i):'<button class="circuit-cell empty" data-cell="'+i+'" aria-label="Freies Feld '+(i+1)+'"><span>＋</span></button>').join("");
-  trayDraw();evaluate();
+ function evaluate(a,b,stack){
+  const visit=(id)=>{
+   if(id==="A")return a;if(id==="B")return b;if(id==="0"||id==="1")return Number(id);
+   if(stack.has(id))return null;
+   const gate=current().gates.find(x=>x[0]===id);if(!gate)return null;
+   const [gid,type]=gate,inputs=gateInfo[type].inputs,vals=[];
+   const nextStack=new Set(stack);nextStack.add(id);
+   for(let i=1;i<=inputs;i++){const source=connections[inputKey(gid,i)];if(!source)return null;const v=visit(source);if(v===null)return null;vals.push(v);}
+   if(type==="AND")return vals[0]&vals[1];
+   if(type==="OR")return vals[0]|vals[1];
+   if(type==="XOR")return vals[0]^vals[1];
+   if(type==="NOT")return vals[0]?0:1;
+   return null;
+  };
+  const source=connections[inputKey("L",1)];return source?visit(source):null;
  }
- function load(){
-  level=Math.min(level,rounds.length-1);cells=Array(36).fill(null);selected=null;rotation=0;erase=false;toggleSwitch=false;won=false;next.disabled=true;
-  root.querySelector("#circuitLevel").textContent=(level+1)+" / "+rounds.length;
-  root.querySelector("#circuitTitle").textContent=rounds[level].title;
-  root.querySelector("#circuitPrompt").textContent=rounds[level].prompt;
-  draw();
+ function connectedGateIds(){
+  const seen=new Set(),visit=id=>{if(seen.has(id))return;seen.add(id);if(id==="A"||id==="B")return;const gate=current().gates.find(x=>x[0]===id);if(gate){for(let i=1;i<=gateInfo[gate[1]].inputs;i++){const s=connections[inputKey(id,i)];if(s)visit(s);}}};
+  const source=connections[inputKey("L",1)];if(source)visit(source);return seen;
  }
- tray.addEventListener("click",e=>{const b=e.target.closest("[data-part]");if(!b||b.disabled)return;selected=b.dataset.part;erase=false;trayDraw();});
- board.addEventListener("click",e=>{
-  const b=e.target.closest("[data-cell]");if(!b||won)return;const i=Number(b.dataset.cell);
-  if(erase){cells[i]=null;draw();return;}
-  if(cells[i]){const item=cells[i];if(item.type==="switch"&&toggleSwitch){item.closed=!item.closed;status.textContent=item.closed?"Schalter geschlossen.":"Schalter geöffnet.";}else item.rotation=(item.rotation+1)%4;draw();return;}
-  if(!selected){status.textContent="Wähle zuerst ein Bauteil aus der Ablage.";return;}
-  const inv=inventory(),used=cells.filter(x=>x&&x.type===selected).length;if(used>=inv[selected]){status.textContent="Alle Bauteile dieses Typs sind bereits verbaut.";return;}
-  cells[i]={type:selected,rotation,closed:true,powered:false};draw();
+ function truthString(){return [[0,0],[0,1],[1,0],[1,1]].map(([a,b])=>{const v=evaluate(a,b,new Set());return v===null?"–":String(v);}).join("");}
+ function updateTruth(){
+  const got=truthString(),target=current().target;
+  root.querySelector("#logicTruth").innerHTML='<div class="logic-truth-row"><span>A</span><span>B</span><span>Ausgang</span><span>Ziel</span></div>'+[[0,0],[0,1],[1,0],[1,1]].map(([a,b],i)=>'<div class="logic-truth-row"><span>'+a+'</span><span>'+b+'</span><b class="'+(got[i]===target[i]?"truth-match":"")+'">'+got[i]+'</b><b>'+target[i]+'</b></div>').join("");
+  return got;
+ }
+ function check(){
+  const got=updateTruth(),gates=current().gates.map(x=>x[0]),used=connectedGateIds(),allGatesUsed=gates.every(id=>used.has(id)),complete=Object.keys(connections).length===current().gates.reduce((n,g)=>n+gateInfo[g[1]].inputs,0)+1;
+  const success=complete&&allGatesUsed&&got===current().target;
+  nodes.querySelectorAll(".logic-node").forEach(card=>{const id=card.dataset.card;card.classList.toggle("logic-active",used.has(id));});
+  if(success&&!won){won=true;next.disabled=false;const points=400+level*175;status.textContent="Richtig! Deine Schaltung erfüllt die Wahrheitstabelle. +"+points+" Punkte.";finish(points);}
+  else if(won)status.textContent="Aufgabe gelöst. Weiter zur nächsten Schaltung!";
+  else if(!connections[inputKey("L",1)])status.textContent="Verbinde den Ausgang des letzten Gatters mit der Kontrolllampe.";
+  else if(!complete)status.textContent="Es fehlen noch "+(current().gates.reduce((n,g)=>n+gateInfo[g[1]].inputs,0)+1-Object.keys(connections).length)+" Verbindung(en).";
+  else if(!allGatesUsed)status.textContent="Noch nicht alle vorgegebenen Gatter sind Teil des Signalwegs.";
+  else if(got.includes("–"))status.textContent="Ein Signalweg ist unvollständig oder führt im Kreis.";
+  else status.textContent="Die Schaltung funktioniert, aber die Wahrheitstabelle stimmt noch nicht. Ändere die Verdrahtung.";
+  root.querySelector("#logicWires").textContent=Object.keys(connections).length;
+  return success;
+ }
+ function refresh(){drawWires();check();nodes.querySelectorAll(".logic-port.input").forEach(p=>{const k=inputKey(p.dataset.node,p.dataset.input.slice(2));p.classList.toggle("connected",!!connections[k]);});}
+ function reset(){connections={};selectedOutput=null;won=false;next.disabled=true;nodes.querySelectorAll(".logic-port").forEach(p=>p.classList.remove("chosen"));root.querySelector("#logicHint").textContent="Wähle zuerst einen Ausgang und danach den passenden Eingang.";renderNodes();updateTruth();root.querySelector("#logicWires").textContent="0";status.textContent="Verbinde alle Gatter in der richtigen Reihenfolge.";}
+ nodes.addEventListener("click",e=>{
+  const p=e.target.closest(".logic-port");if(!p||won)return;
+  if(p.dataset.port==="output"){
+   selectedOutput=p.dataset.node;nodes.querySelectorAll(".logic-port").forEach(x=>x.classList.remove("chosen"));p.classList.add("chosen");root.querySelector("#logicHint").textContent="Ausgang "+selectedOutput+" gewählt. Tippe jetzt einen Eingang an.";return;
+  }
+  if(!selectedOutput){root.querySelector("#logicHint").textContent="Wähle zuerst einen Ausgang (OUT).";return;}
+  const id=p.dataset.node,input=p.dataset.input.slice(2),key=inputKey(id,input);
+  if(selectedOutput===id){root.querySelector("#logicHint").textContent="Ein Bauteil kann nicht mit sich selbst verbunden werden.";return;}
+  if(connections[key]){root.querySelector("#logicHint").textContent="Dieser Eingang ist bereits belegt. Löse erst die alte Verbindung.";return;}
+  connections[key]=selectedOutput;selectedOutput=null;nodes.querySelectorAll(".logic-port").forEach(x=>x.classList.remove("chosen"));root.querySelector("#logicHint").textContent="Verbindung gesetzt. Du kannst den nächsten Ausgang wählen.";refresh();
  });
- root.querySelector("#circuitRotate").onclick=()=>{rotation=(rotation+1)%4;trayDraw();};
- root.querySelector("#circuitErase").onclick=()=>{erase=!erase;toggleSwitch=false;selected=null;trayDraw();};
- root.querySelector("#circuitSwitch").onclick=()=>{toggleSwitch=!toggleSwitch;erase=false;selected=null;trayDraw();};
- root.querySelector("#circuitClear").onclick=()=>{cells=Array(36).fill(null);won=false;next.disabled=true;draw();};
- root.querySelector("#circuitReset").onclick=load;
- next.onclick=()=>{if(!won)return;if(level<rounds.length-1){level++;localStorage.setItem("denkspiel_circuit_level",String(level));load();}else{level=0;localStorage.setItem("denkspiel_circuit_level","0");status.textContent="Alle acht Werkstatt-Runden gemeistert!";load();}};
- load();
+ root.querySelector("#logicUndo").onclick=()=>{const keys=Object.keys(connections);if(!keys.length)return;delete connections[keys[keys.length-1]];won=false;next.disabled=true;refresh();};
+ root.querySelector("#logicReset").onclick=reset;
+ next.onclick=()=>{if(!won)return;if(level<rounds.length-1){level++;localStorage.setItem("denkspiel_circuit_level",String(level));load();}else{level=0;localStorage.setItem("denkspiel_circuit_level","0");load();}};
+ function load(){won=false;next.disabled=true;selectedOutput=null;connections={};root.querySelector("#logicLevel").textContent=(level+1)+" / "+rounds.length;root.querySelector("#logicTitle").textContent=current().title;root.querySelector("#logicPrompt").textContent=current().prompt;root.querySelector("#logicTarget").innerHTML='<span>Gefordert: </span>'+current().target.split("").map((v,i)=>'<b>'+v+'</b>').join("")+' <small>(A,B = 00 · 01 · 10 · 11)</small>';renderNodes();updateTruth();root.querySelector("#logicWires").textContent="0";status.textContent="Verbinde die Bauteile von den Schaltern bis zur Lampe.";root.querySelector("#logicHint").textContent="Wähle zuerst einen Ausgang und danach den passenden Eingang.";}
+ const resizeObserver=typeof ResizeObserver!=="undefined"?new ResizeObserver(drawWires):null;if(resizeObserver)resizeObserver.observe(board);window.addEventListener("resize",drawWires);load();
 });
 
 export const games=[simon,numbers,reaction,math,pattern,sliding,sudoku,crossword,pairs,wordmix,game2048,quiz,mastermind,schaltkreis];
