@@ -616,3 +616,33 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .search-control input:focus{outline:2px solid #8277f3;outline-offset:1px}
 .search-control input[hidden]{display:none}
 @media(max-width:700px){.search-control{margin-left:0}.search-control.expanded{width:100%}.search-control.expanded input{width:auto;flex:1;min-width:0}}
+
+
+/* v65: bessere Lesbarkeit für Sudoku und Kreuzworträtsel */
+.sudoku-board{width:min(100%,500px);border-width:3px;border-color:#aab8d5}
+.sudoku-cell{font-size:clamp(19px,5vw,29px);line-height:1}
+.sudoku-cell.given{color:#f4f7ff;background:#394a68}
+.sudoku-cell.user-entry{color:#8fe0c3;background:#263a50}
+.sudoku-cell.selected{background:#655db2;color:#fff;box-shadow:inset 0 0 0 2px #c5bdff}
+.sudoku-numbers{gap:7px;margin:16px 0}
+.sudoku-numbers .number-tile{width:clamp(43px,10vw,52px);height:clamp(46px,10vw,54px);font-size:clamp(21px,5vw,26px);font-weight:800}
+.cw-layout{grid-template-columns:minmax(0,1.15fr) minmax(190px,.85fr);gap:20px;max-width:900px}
+.crossword-board{max-width:520px;gap:3px;padding:7px;background:#aebbd2;border:2px solid #aebbd2;box-shadow:0 8px 24px #0005}
+.cw-cell{background:#f7f9ff;border-radius:1px}
+.cw-cell.cw-black{background:#101827;box-shadow:inset 0 0 0 1px #34425b}
+.cw-cell input{font-size:clamp(16px,4.2vw,25px);font-weight:900;color:#111a2b}
+.cw-number{top:2px;left:3px;font-size:clamp(9px,1.7vw,12px);font-weight:900;color:#263957}
+.cw-cell.cw-active{background:#b8d5ff;box-shadow:inset 0 0 0 2px #536fc0}
+.cw-cell.cw-wrong{background:#ffb8b8}
+.cw-clues{padding:10px;border:1px solid #65728c55;border-radius:12px;background:#ffffff08}
+.cw-clues h3{padding-bottom:6px;border-bottom:1px solid #65728c66}
+.cw-clue{font-size:13px;line-height:1.45;padding:9px 10px;border-color:#65728c88;background:#18243a;color:#eef3ff}
+.cw-clue.selected{border-color:#a99cff;background:#554a9c;color:#fff;box-shadow:0 0 0 1px #a99cff55}
+@media(max-width:600px){
+ .cw-layout{grid-template-columns:1fr;gap:12px}
+ .crossword-board{width:min(100%,480px);max-width:100%;margin:8px auto;padding:6px;gap:2px}
+ .cw-cell input{font-size:clamp(17px,5vw,25px)}
+ .cw-number{font-size:clamp(9px,2.3vw,12px);top:1px;left:2px}
+ .cw-clues{padding:9px;gap:9px}
+ .cw-clue{font-size:12px;padding:8px}
+}
