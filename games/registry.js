@@ -203,4 +203,21 @@ const quiz=make("quiz","Wissensquiz","Wissen","🧠","#24483f","Teste dein Allge
  show();
 });
 
-export const games=[simon,numbers,reaction,math,pattern,sliding,sudoku,crossword,pairs,wordmix,game2048,quiz];
+
+const mastermind=make("mastermind","Codeknacker","Logik & Rätsel","🔐","#4b3b62","Knacke den geheimen Farbcode in acht Versuchen.",(root,{finish})=>{
+ shell(root,"Codeknacker","Finde den geheimen Code aus vier Farben. Nach jedem Versuch zeigen dir die Hinweise, wie viele Farben richtig liegen.",'<div class="scoreline">Versuch <b id="mmTurn">1 / 8</b></div><div class="mm-selects" id="mmSelects"></div><button class="primary" id="mmCheck">Versuch prüfen</button><div class="mm-history" id="mmHistory"></div><p class="game-status" id="mmStatus">Wähle vier Farben.</p>');
+ const colors=[["Koralle","#ef6461"],["Blau","#4d8ee8"],["Grün","#45b879"],["Gelb","#edc84c"],["Violett","#a879db"],["Türkis","#43c5c2"]];
+ const secret=Array.from({length:4},()=>Math.floor(Math.random()*colors.length));
+ let turn=1,ended=false;
+ const selects=root.querySelector("#mmSelects"),history=root.querySelector("#mmHistory"),status=root.querySelector("#mmStatus"),check=root.querySelector("#mmCheck");
+ selects.innerHTML=Array.from({length:4},(_,i)=>'<label class="mm-select-wrap"><span>Farbe '+(i+1)+'</span><select class="mm-select" aria-label="Farbe '+(i+1)+'">'+colors.map((c,n)=>'<option value="'+n+'">'+c[0]+'</option>').join("")+'</select></label>').join("");
+ function evaluate(guess){let exact=0,remaining=secret.slice(),other=guess.slice();for(let i=0;i<4;i++){if(other[i]===secret[i]){exact++;remaining[i]=-1;other[i]=-1;}}let misplaced=0;for(let i=0;i<4;i++){if(other[i]<0)continue;const at=remaining.indexOf(other[i]);if(at>=0){misplaced++;remaining[at]=-1;}}return {exact,misplaced};}
+ check.onclick=()=>{if(ended)return;const guess=[...selects.querySelectorAll("select")].map(x=>Number(x.value));const result=evaluate(guess);const row=document.createElement("div");row.className="mm-history-row";row.innerHTML='<span class="mm-guess">'+guess.map(v=>'<i style="background:'+colors[v][1]+'"></i>').join("")+'</span><span>'+result.exact+' exakt · '+result.misplaced+' richtige Farbe</span>';history.prepend(row);
+ if(result.exact===4){ended=true;status.textContent="Code geknackt! Versuche: "+turn+".";check.disabled=true;finish(500+(8-turn)*100);return;}
+ if(turn===8){ended=true;status.textContent="Nicht geknackt. Der Code war: "+secret.map(v=>colors[v][0]).join(", ")+".";
+ check.disabled=true;finish(50);return;}
+ turn++;root.querySelector("#mmTurn").textContent=turn+" / 8";status.textContent="Noch nicht. Probiere eine andere Kombination.";
+ };
+});
+
+export const games=[simon,numbers,reaction,math,pattern,sliding,sudoku,crossword,pairs,wordmix,game2048,quiz,mastermind];
