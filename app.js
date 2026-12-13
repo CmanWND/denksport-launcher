@@ -24,7 +24,7 @@ if(googleButton){
  console.error("Google-Login-Button #cloudGoogle nicht gefunden.");
 }
 const $=s=>document.querySelector(s),home=$("#homeView"),gameView=$("#gameView"),grid=$("#gameGrid"),mount=$("#gameMount");
-let accountEntryRequired=false;
+let cloudUser=null,accountEntryRequired=false;
 function setAccountMode(mode){$("#accountChoice").classList.add("hidden");$("#accountLogged").classList.add("hidden");$("#accountForm").classList.remove("hidden");$("#accountFormTitle").textContent=mode==="register"?"Konto erstellen":"Einloggen";$("#cloudUsername").classList.toggle("hidden",mode!=="register");$("#cloudLogin").classList.toggle("hidden",mode!=="login");$("#cloudRegister").classList.toggle("hidden",mode!=="register");$("#cloudStatus").textContent=mode==="register"?"Erstelle dein kostenloses Konto.":"Melde dich mit deinem Konto an.";}
 function showAccountModal(mode="choice",required=false){if(required)accountEntryRequired=true;$("#accountModal").classList.remove("hidden");$("#accountClose").classList.toggle("hidden",accountEntryRequired);if(cloudUser){$("#accountChoice").classList.add("hidden");$("#accountForm").classList.add("hidden");$("#accountLogged").classList.remove("hidden");$("#cloudLoggedStatus").textContent="Angemeldet als "+cloudUser.email+" · Dein Spielstand wird synchronisiert.";}else if(mode==="login"||mode==="register")setAccountMode(mode);else{$("#accountChoice").classList.remove("hidden");$("#accountForm").classList.add("hidden");$("#accountLogged").classList.add("hidden");}}
 function closeAccountModal(){if(accountEntryRequired&&!cloudUser)return;$("#accountModal").classList.add("hidden");}
@@ -139,7 +139,6 @@ if("serviceWorker"in navigator&&location.protocol.startsWith("http")){
 
 
 /* Cloud account + leaderboard */
-let cloudUser=null;
 const pendingKey="denkspiel_pending_runs";
 const pendingRuns=()=>{try{return JSON.parse(localStorage.getItem(pendingKey)||"[]")}catch{return []}};
 function savePending(list){localStorage.setItem(pendingKey,JSON.stringify(list));}
