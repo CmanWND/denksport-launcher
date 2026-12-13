@@ -96,4 +96,69 @@ async function loadCloudProfile(){if(!cloudUser)return;const {data,error}=await 
 async function loadLeaderboard(){if(!isConfigured)return;const el=$("#leaderboardList");const {data,error}=await supabase.from("profiles").select("username,total_points,xp").order("total_points",{ascending:false}).limit(10);if(error){el.textContent="Bestenliste nicht verfügbar: "+error.message;return;}if(!data.length){el.textContent="Noch keine Spieler in der Bestenliste.";return;}el.innerHTML=data.map((p,i)=>'<div class="leader-row"><span class="leader-rank">'+(i+1)+'</span><strong>'+escapeCloudText(p.username||"Spieler")+'</strong><span>'+Number(p.total_points||0).toLocaleString("de-DE")+' Pkt.</span><small>Level '+(Math.floor(Number(p.xp||0)/500)+1)+'</small></div>').join("");}
 function escapeCloudText(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function activateCloudSession(user){setCloudLoggedIn(user);if(!user)return;const q=pendingRuns();const pendingPoints=q.reduce((n,r)=>n+Number(r.points||0),0),pendingXp=q.reduce((n,r)=>n+Number(r.xp||0),0),pendingPlayed=q.length;const {error:importError}=await supabase.rpc("import_legacy_progress",{p_username:localStorage.getItem("denkspiel_profile_name")||"Spieler",p_total_points:Math.max(0,get("total_points")-pendingPoints),p_xp:Math.max(0,get("xp")-pendingXp),p_played:Math.max(0,get("played")-pendingPlayed)});if(importError){cloudStatus("Cloud-Verbindung: "+importError.message);return;}await syncPendingRuns();await loadCloudProfile();await loadLeaderboard();}
-async function setupCloud(){if(!isConfigured){cloudStatus("Cloud noch nicht verbunden: Supabase-Projekt und öffentliche Zugangsdaten müssen einmalig eingetragen werden.");$("#cloudLogin").disabled=true;$("#cloudRegister").disabled=true;return;}$("#cloudLogin").onclick=async()=>{const {data,error}=await supabase.auth.signInWithPassword({email:$("#cloudEmail").value.trim(),password:$("#cloudPassword").value});if(error){cloudStatus(error.message);return;}await activateCloudSession(data.user);};$("#cloudRegister").onclick=async()=>{const username=$("#cloudUsername").value.trim().slice(0,22)||"Spieler";const {data,error}=await supabase.auth.signUp({email:$("#cloudEmail").value.trim(),password:$("#cloudPassword").value,options:{data:{username},emailRedirectTo:"https://cmanwnd.github.io/denksport-launcher/"}});if(error){cloudStatus(error.message);return;}if(data.session)await activateCloudSession(data.user);else cloudStatus("Registrierung erfolgreich. Bitte bestätige deine E-Mail und melde dich danach an.");};$("#cloudLogout").onclick=async()=>{await supabase.auth.signOut();setCloudLoggedIn(null);cloudStatus("Du bist abgemeldet. Deine lokalen Spielstände bleiben erhalten.");};$("#refreshLeaderboard").onclick=loadLeaderboard;const {data}=await supabase.auth.getSession();if(data.session)await activateCloudSession(data.session.user);else setCloudLoggedIn(null);await loadLeaderboard();}
+async function setupCloud(){
+ if(!isConfigured){
+  cloudStatus("Cloud noch nicht verbunden: Supabase-Projekt und öffentliche Zugangsdaten müssen einmalig eingetragen werden.");
+  $("#cloudLogin").disabled=true;$("#cloudRegister").disabled=true;return;
+ }
+ // Supabase-Bestätigungslinks können einen PKCE-Code, einen Token-Hash
+ // oder (bei älteren Vorlagen) Tokens im URL-Fragment zurückgeben.
+ const params=new URLSearchParams(location.search);
+ const hashParams=new URLSearchParams(location.hash.replace(/^#/,""));
+ let callbackResult=null;
+ try{
+  if(params.get("code")){
+   cloudStatus("E-Mail-Bestätigung wird verarbeitet …");
+   callbackResult=await supabase.auth.exchangeCodeForSession(params.get("code"));
+  }else if(params.get("token_hash")){
+   cloudStatus("E-Mail-Bestätigung wird verarbeitet …");
+   callbackResult=await supabase.auth.verifyOtp({
+    token_hash:params.get("token_hash"),
+    type:params.get("type")||"signup"
+   });
+  }else if(hashParams.get("access_token")&&hashParams.get("refresh_token")){
+   cloudStatus("E-Mail-Bestätigung wird verarbeitet …");
+   callbackResult=await supabase.auth.setSession({
+    access_token:hashParams.get("access_token"),
+    refresh_token:hashParams.get("refresh_token")
+   });
+  }
+  if(callbackResult?.error){
+   cloudStatus("E-Mail-Bestätigung fehlgeschlagen: "+callbackResult.error.message);
+  }else if(callbackResult?.data?.session){
+   history.replaceState(null,document.title,location.pathname);
+   await activateCloudSession(callbackResult.data.session.user);
+   cloudStatus("E-Mail bestätigt! Du bist jetzt angemeldet.");
+  }
+ }catch(err){
+  cloudStatus("Fehler bei der E-Mail-Bestätigung: "+(err?.message||String(err)));
+ }
+ const callbackError=params.get("error_description")||params.get("error");
+ if(callbackError)cloudStatus("Supabase meldet: "+callbackError);
+ $("#cloudLogin").onclick=async()=>{
+  const {data,error}=await supabase.auth.signInWithPassword({email:$("#cloudEmail").value.trim(),password:$("#cloudPassword").value});
+  if(error){cloudStatus(error.message);return;}
+  await activateCloudSession(data.user);
+ };
+ $("#cloudRegister").onclick=async()=>{
+  const username=$("#cloudUsername").value.trim().slice(0,22)||"Spieler";
+  const {data,error}=await supabase.auth.signUp({
+   email:$("#cloudEmail").value.trim(),
+   password:$("#cloudPassword").value,
+   options:{data:{username},emailRedirectTo:"https://cmanwnd.github.io/denksport-launcher/"}
+  });
+  if(error){cloudStatus(error.message);return;}
+  if(data.session)await activateCloudSession(data.user);
+  else cloudStatus("Registrierung angelegt. Öffne den Link in der Bestätigungs-E-Mail – danach wird dein Konto hier aktiviert.");
+ };
+ $("#cloudLogout").onclick=async()=>{
+  await supabase.auth.signOut();setCloudLoggedIn(null);
+  cloudStatus("Du bist abgemeldet. Deine lokalen Spielstände bleiben erhalten.");
+ };
+ $("#refreshLeaderboard").onclick=loadLeaderboard;
+ const {data,error}=await supabase.auth.getSession();
+ if(error)cloudStatus("Anmeldestatus konnte nicht geladen werden: "+error.message);
+ if(data?.session&&!cloudUser)await activateCloudSession(data.session.user);
+ else if(!data?.session)setCloudLoggedIn(null);
+ await loadLeaderboard();
+}
