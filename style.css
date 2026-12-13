@@ -109,3 +109,40 @@ main{max-width:1240px;padding-top:22px}
 .circuit-selection{margin-top:9px;padding:8px;border-radius:8px;background:#101d2b;color:#9fb5c8;font-size:10px;line-height:1.4}
 @media(max-width:650px){.circuit-workbench{grid-template-columns:1fr}.circuit-board.circuit-grid{max-width:430px;margin-inline:auto;gap:3px;padding:5px}.circuit-side{width:100%}.circuit-tray{grid-template-columns:repeat(4,minmax(0,1fr))}.circuit-part-choice{padding:6px 2px}.circuit-part-choice>span{font-size:19px}.circuit-part-choice b{font-size:9px}.circuit-tools{grid-template-columns:repeat(3,minmax(0,1fr))}.circuit-tools button:last-child{grid-column:auto}}
 \n.circuit-arm.arm-hidden{display:none}\n
+
+/* Logik-Labor: SVG-Verbindungen statt rotierender Leitungsarme */
+.logic-task{margin:12px 0;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--panel,rgba(255,255,255,.035))}
+.logic-task strong{font-size:15px}.logic-task p{margin:5px 0 10px;color:var(--muted);font-size:13px;line-height:1.45}
+.logic-target{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.logic-target b{display:grid;place-items:center;width:25px;height:25px;border:1px solid #4b9b7a;border-radius:6px;background:#18392f;color:#b9ffda;font-size:14px}
+.logic-target small{margin-left:5px}
+.logic-board{position:relative;min-height:180px;padding:20px 10px;border:1px solid #34495d;border-radius:15px;background:radial-gradient(circle at 50% 30%,#192e42,#0b1522 75%);overflow:hidden}
+.logic-nodes{position:relative;z-index:2;display:flex;align-items:stretch;justify-content:center;flex-wrap:wrap;gap:16px 18px}
+.logic-wires{position:absolute;inset:0;z-index:1;width:100%;height:100%;overflow:visible;pointer-events:none}
+.logic-wire{fill:none;stroke:#51dca0;stroke-width:3.5;stroke-linecap:round;filter:drop-shadow(0 0 3px #36d99a88)}
+.logic-node{position:relative;display:flex;flex:0 1 145px;min-width:118px;min-height:112px;flex-direction:column;justify-content:space-between;padding:11px 9px;border:1px solid #3b5268;border-radius:12px;background:#172a3d;color:#dce9f5;box-shadow:0 5px 16px #0003}
+.logic-node.source{border-color:#b28b42;background:#2c2a22}
+.logic-node.lamp{border-color:#d0b34e;background:#302d20}
+.logic-node.logic-active{border-color:#3a9876;box-shadow:0 0 0 1px #3a987655,0 5px 16px #0003}
+.logic-node-head{display:flex;align-items:center;gap:9px;min-height:36px}
+.logic-symbol{display:grid;place-items:center;width:35px;height:35px;border-radius:9px;background:#253d52;color:#bdebd6;font-size:25px;font-weight:700}
+.logic-node-head b,.logic-node-head small{display:block}.logic-node-head b{font-size:12px}.logic-node-head small{margin-top:3px;color:#91a9bd;font-size:9px;letter-spacing:.07em}
+.logic-ports{display:flex;justify-content:space-between;align-items:end;gap:8px;margin-top:12px}
+.logic-inputs{display:flex;gap:6px}.logic-output{margin-left:auto}
+.logic-port{position:relative;z-index:3;min-width:38px;min-height:27px;padding:4px 7px;border:1px solid #526b80;border-radius:7px;background:#20384d;color:#b9cad9;font-size:9px;font-weight:800;cursor:pointer;touch-action:manipulation}
+.logic-port.input{background:#263449}.logic-port.output{border-color:#398c6e;background:#1a4939;color:#b8f5d6}
+.logic-port.chosen{outline:2px solid #f1d36b;outline-offset:2px;background:#594b24;color:#fff0a8}
+.logic-port.connected{border-color:#43bd8a;background:#1b503d;color:#c5ffe1}
+.logic-port-space{width:10px}
+.logic-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:11px 0}
+.logic-hint{flex:1 1 100%;padding:9px 11px;border-radius:9px;background:#122235;color:#a9bfd1;font-size:12px}
+.logic-controls button{flex:1;min-width:130px}
+.logic-truth{margin:13px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel,rgba(255,255,255,.035))}
+.logic-truth>strong{display:block;margin-bottom:8px;font-size:13px}
+.logic-truth-row{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:4px;text-align:center}
+.logic-truth-row span,.logic-truth-row b{padding:6px 3px;border-radius:6px;background:#17283a;color:#c4d4e2;font-size:12px}
+.logic-truth-row:first-child span{background:transparent;color:#8da4b8;font-size:10px}
+.logic-truth-row .truth-match{color:#a7f5cb;background:#174633}
+@media(max-width:520px){.logic-board{padding:13px 6px}.logic-nodes{gap:12px 9px}.logic-node{flex:1 1 125px;min-width:0;min-height:104px;padding:8px 7px}.logic-symbol{width:30px;height:30px;font-size:21px}.logic-node-head b{font-size:11px}.logic-port{min-width:34px;padding:4px 5px}.logic-controls button{min-width:110px}}
+/* Alte Leitungsarme des früheren Spiels werden nicht mehr verwendet. */
+.circuit-arm{display:none!important}
