@@ -46,4 +46,64 @@ const sliding=make("sliding","Schiebepuzzle","LOGIK","🧩","#34465a","Sortiere 
  root.querySelector("#go").onclick=()=>{arr=[1,2,3,4,5,6,7,8,0];for(let n=0;n<120;n++){const z=arr.indexOf(0),opts=near(z),i=opts[Math.floor(Math.random()*opts.length)];[arr[z],arr[i]]=[arr[i],arr[z]];}moves=0;root.querySelector("#moves").textContent=0;draw();st.textContent="Viel Erfolg!";};
  root.querySelector("#go").click();
 });
-export const games=[simon,numbers,reaction,math,pattern,sliding];
+
+const sudoku=make("sudoku","Sudoku","LOGIK","🔢","#34465a","Fülle das Zahlenquadrat logisch aus.",(root,{finish})=>{
+ shell(root,"Sudoku","Jede Zahl von 1 bis 9 darf in jeder Zeile, Spalte und jedem 3×3-Block nur einmal vorkommen.",'<div class="sudoku-tools"><span class="game-status" id="sudokuStatus">Fülle die leeren Felder aus.</span><button class="secondary" id="sudokuNew">Neues Rätsel</button></div><div class="sudoku-board" id="sudokuBoard" aria-label="Sudoku Spielfeld"></div><div class="sudoku-numbers" id="sudokuNumbers"></div><button class="primary" id="sudokuCheck">Lösung prüfen</button>');
+ let solution=[],puzzle=[],selected=null,ended=false;
+ const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
+ const pattern=(r,c)=>(r*3+Math.floor(r/3)+c)%9;
+ function generate(){
+  const bands=shuffle([0,1,2]),rows=bands.flatMap(b=>shuffle([0,1,2]).map(r=>b*3+r));
+  const stacks=shuffle([0,1,2]),cols=stacks.flatMap(s=>shuffle([0,1,2]).map(c=>s*3+c));
+  const nums=shuffle([1,2,3,4,5,6,7,8,9]);
+  solution=rows.map(r=>cols.map(c=>nums[pattern(r,c)]));
+  puzzle=solution.map(row=>[...row]);
+  let holes=42;while(holes>0){const r=Math.floor(Math.random()*9),c=Math.floor(Math.random()*9);if(puzzle[r][c]){puzzle[r][c]=0;holes--;}}
+  selected=null;ended=false;draw();
+  root.querySelector("#sudokuStatus").textContent="42 Felder fehlen. Viel Erfolg!";
+ }
+ function draw(){
+  const board=root.querySelector("#sudokuBoard");board.innerHTML="";
+  puzzle.forEach((row,r)=>row.forEach((v,c)=>{
+   const b=document.createElement("button");b.type="button";b.className="sudoku-cell"+(v?" given":"")+(selected&&selected[0]===r&&selected[1]===c?" selected":"")+(r%3===2&&r!==8?" block-bottom":"")+(c%3===2&&c!==8?" block-right":"");
+   b.textContent=v||"";b.setAttribute("aria-label","Zeile "+(r+1)+", Spalte "+(c+1)+", "+(v||"leer"));
+   b.disabled=!!v||ended;b.onclick=()=>{selected=[r,c];draw();};board.appendChild(b);
+  }));
+ }
+ const keys=root.querySelector("#sudokuNumbers");
+ for(let n=1;n<=9;n++){const b=document.createElement("button");b.type="button";b.className="number-tile";b.textContent=n;b.onclick=()=>{if(!selected||ended)return;const [r,c]=selected;puzzle[r][c]=n;draw();};keys.appendChild(b);}
+ root.querySelector("#sudokuNew").onclick=generate;
+ root.querySelector("#sudokuCheck").onclick=()=>{
+  if(ended)return;
+  let empty=0,wrong=0;for(let r=0;r<9;r++)for(let c=0;c<9;c++){if(!puzzle[r][c])empty++;else if(puzzle[r][c]!==solution[r][c])wrong++;}
+  const status=root.querySelector("#sudokuStatus");
+  if(empty){status.textContent=empty+" Felder sind noch leer.";return;}
+  if(wrong){status.textContent=wrong+" Zahlen sind noch falsch. Prüfe Zeilen, Spalten und Blöcke.";return;}
+  ended=true;draw();status.textContent="Perfekt! Sudoku gelöst.";finish(500);
+ };
+ generate();
+});
+const crossword=make("crossword","Kreuzworträtsel","SPRACHE","📝","#493b55","Finde die vier Wörter anhand ihrer Hinweise.",(root,{finish})=>{
+ shell(root,"Kreuzworträtsel","Trage die gesuchten Wörter waagerecht und senkrecht ein. Umlaute werden hier ausgeschrieben.",'<div class="crossword-layout"><div class="crossword-board" id="crosswordBoard"></div><div class="crossword-clues"><strong>Waagerecht</strong><p><b>1.</b> Beliebtes Haustier mit Schnurrhaaren (5)</p><p><b>3.</b> Gebäude, in dem man wohnen kann (4)</p><p><b>4.</b> Heißes Getränk aus aufgebrühten Blättern (3)</p><strong>Senkrecht</strong><p><b>2.</b> Vogel, der oft als Symbol für Frieden gilt (5)</p></div></div><p class="game-status" id="crosswordStatus">Fülle die weißen Felder aus und prüfe deine Lösung.</p><button class="primary" id="crosswordCheck">Lösung prüfen</button>');
+ const layout=[".....","..#..","....#","..#..",". ..#."];
+ const cells=[[1,1,1,1,1],[0,0,1,0,0],[1,1,1,1,0],[0,0,1,0,0],[0,1,1,1,0]];
+ const solution=["KATZE","##A##","HAUS#","##B##","#TEE#"];
+ const board=root.querySelector("#crosswordBoard");let ended=false,inputs=[];
+ cells.forEach((row,r)=>row.forEach((open,c)=>{
+  const cell=document.createElement("div");cell.className="crossword-cell"+(open?"":" black");
+  if(open){
+   const input=document.createElement("input");input.maxLength=1;input.autocomplete="off";input.setAttribute("aria-label","Zeile "+(r+1)+", Spalte "+(c+1));input.addEventListener("input",()=>{input.value=input.value.toLocaleUpperCase("de-DE").replace(/[^A-ZÄÖÖÜ]/g,"").slice(-1);});input.addEventListener("keydown",e=>{if(e.key==="Backspace"&&!input.value){const i=inputs.indexOf(input);inputs[i-1]?.focus();}else if(e.key.length===1&&/[a-zA-ZäööüÄÖÜ]/.test(e.key)){const i=inputs.indexOf(input);setTimeout(()=>inputs[i+1]?.focus(),0);}});cell.appendChild(input);inputs.push(input);
+  }
+  board.appendChild(cell);
+ }));
+ root.querySelector("#crosswordCheck").onclick=()=>{
+  if(ended)return;
+  const answers=inputs.map(i=>i.value.toLocaleUpperCase("de-DE"));
+  const expected=["K","A","T","Z","E","A","H","A","U","S","B","T","E","E"];
+  const correct=answers.filter((v,i)=>v===expected[i]).length;
+  if(correct!==expected.length){root.querySelector("#crosswordStatus").textContent=correct+" von "+expected.length+" Buchstaben stimmen. Prüfe die Hinweise!";return;}
+  ended=true;inputs.forEach(i=>i.disabled=true);root.querySelector("#crosswordStatus").textContent="Ausgezeichnet! Alle Wörter gefunden.";finish(250);
+ };
+});
+
+export const games=[simon,numbers,reaction,math,pattern,sliding,sudoku,crossword];
