@@ -442,8 +442,26 @@ const game2048=make("game2048","2048","Strategie","🔢","#34465a","Kombiniere g
  function addTile(){const empty=[];board.forEach((t,i)=>{if(!t)empty.push(i);});if(!empty.length)return;const at=empty[Math.floor(Math.random()*empty.length)];board[at]={id:nextId++,value:Math.random()<.9?2:4};}
  function syncStats(){const value=total();scoreEl.textContent=value;bestEl.textContent=Math.max(value,best());if(value>best())localStorage.setItem(bestKey,String(value));}
  function renderBackground(){root.querySelector("#g2048Bg").innerHTML=Array.from({length:16},()=>'<i></i>').join("");}
- function draw(animate=true,spawnId=null){
-  tilesEl.innerHTML=board.map((t,i)=>{if(!t)return "";const r=Math.floor(i/4),c=i%4;return '<div class="tile2048 v'+Math.min(t.value,2048)+(t.value>2048?' vbig':'')+(t.id===spawnId?' spawned':'')+'" data-tile="'+t.id+'" style="--r:'+r+';--c:'+c+'"><span>'+t.value+'</span></div>';}).join("");
+ const tileNodes=new Map();
+ function draw(animate=true,spawnId=null,mergedIds=[]){
+  const live=new Set(board.filter(Boolean).map(t=>t.id));
+  for(const [id,node] of tileNodes){if(!live.has(id)){node.remove();tileNodes.delete(id);}}
+  board.forEach((t,i)=>{
+   if(!t)return;
+   const r=Math.floor(i/4),col=i%4;
+   let node=tileNodes.get(t.id);
+   if(!node){
+    node=document.createElement("div");
+    node.className="tile2048 v"+Math.min(t.value,2048)+(t.value>2048?" vbig":"")+(t.id===spawnId?" spawned":"")+(mergedIds.includes(t.id)?" merged":"");
+    node.dataset.tile=String(t.id);
+    node.innerHTML="<span>"+t.value+"</span>";
+    tilesEl.appendChild(node);tileNodes.set(t.id,node);
+   }else{
+    node.className="tile2048 v"+Math.min(t.value,2048)+(t.value>2048?" vbig":"");
+    node.querySelector("span").textContent=String(t.value);
+   }
+   node.style.setProperty("--r",r);node.style.setProperty("--c",col);
+  });
   syncStats();
  }
  function start(){board=Array(16).fill(null);nextId=1;ended=false;roundValue=0;animating=false;gesture=null;addTile();addTile();root.querySelector("#g2048End").hidden=true;root.querySelector("#g2048New").textContent="Neues Spiel";status.textContent="Wische nach oben, unten, links oder rechts.";draw(false);}
@@ -451,19 +469,19 @@ const game2048=make("game2048","2048","Strategie","🔢","#34465a","Kombiniere g
  function canMove(){for(let r=0;r<4;r++)for(let c=0;c<4;c++){const i=r*4+c;if(!board[i])return true;if(c<3&&board[i].value===board[i+1]?.value||r<3&&board[i].value===board[i+4]?.value)return true;}return false;}
  function move(dir){
   if(ended||animating)return;
-  const before=board.map(t=>t?{...t}:null),next=Array(16).fill(null);let changed=false,merged=[];
+  const before=board.map(t=>t?{...t}:null),next=Array(16).fill(null);let changed=false,merged=[],mergedIds=[];
   for(let n=0;n<4;n++){
    const ids=lineIds(dir,n),items=ids.map(i=>board[i]).filter(Boolean),out=[];
    for(let j=0;j<items.length;j++){
     if(items[j+1]&&items[j].value===items[j+1].value){
-     const value=items[j].value*2;out.push({id:nextId++,value});merged.push(value);j++;
+     const value=items[j].value*2,id=nextId++;out.push({id,value});merged.push(value);mergedIds.push(id);j++;
     }else out.push(items[j]);
    }
    ids.forEach((id,k)=>{next[id]=out[k]||null;});
   }
   if(next.every((t,i)=>(t?.id||0)===(board[i]?.id||0)))return;
   changed=true;board=next;animating=true;
-  draw(true);
+  draw(true,null,mergedIds);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    if(ended)return;
    addTile();draw(true,board.find((t,i)=>t&& !before.some(old=>old?.id===t.id))?.id||null);
