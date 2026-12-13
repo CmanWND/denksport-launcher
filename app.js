@@ -76,9 +76,9 @@ function render(){
 function openGame(id,mode=null){
  const g=games.find(x=>x.id===id);if(!g)return;const recent=recentGames().filter(x=>x!==id);recent.unshift(id);localStorage.setItem("denkspiel_recent",JSON.stringify(recent.slice(0,5)));dailyMode=mode==="daily";activeChallenge=mode&&mode!=="daily"?challenges.find(c=>c.id===mode):null;
  home.classList.add("hidden");gameView.classList.remove("hidden");$("#gameTag").textContent=g.category;mount.innerHTML="";
- let finished=false;
+ let scoredRounds=0;
  activeGameCleanup=g.mount(mount,{finish:rawScore=>{
-  if(finished)return;finished=true;
+  scoredRounds++;
   const factor={easy:.8,normal:1,hard:1.5}[$("#difficulty").value]||1;
   const oldLevel=levelInfo().level;
   let points=Math.max(0,Math.round(Number(rawScore||0)*factor)),bonus=0;
@@ -92,8 +92,9 @@ function openGame(id,mode=null){
   if(points>get("best_"+id))set("best_"+id,points);
   render();queueCloudRun(id,points,xpEarned);const newLevel=levelInfo().level;
   const result=document.createElement("p");result.className="result-points";
-  result.textContent="+"+points.toLocaleString("de-DE")+" Punkte · +"+xpEarned+" XP"+(bonus?" · Bonus: "+bonus+" Punkte":"")+(newLevel>oldLevel?" · LEVELAUFSTIEG! Level "+newLevel:"");
-  mount.querySelector(".game-shell")?.appendChild(result);
+  result.textContent="Runde "+scoredRounds+": +"+points.toLocaleString("de-DE")+" Punkte · +"+xpEarned+" XP"+(bonus?" · Bonus: "+bonus+" Punkte":"")+(newLevel>oldLevel?" · LEVELAUFSTIEG! Level "+newLevel:"");
+  result.id="roundResult";
+  const gameShell=mount.querySelector(".game-shell");const previous=gameShell?.querySelector("#roundResult");if(previous)previous.replaceWith(result);else gameShell?.appendChild(result);
  },sound:()=>sound,difficulty:$("#difficulty").value});
  window.scrollTo(0,0);
 }
