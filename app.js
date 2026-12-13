@@ -1,13 +1,14 @@
 import { supabase, isConfigured } from "./supabase.js";
 import { games } from "./games/registry.js";
 
-// Google-Login früh verbinden und Fehler direkt sichtbar machen.
-document.addEventListener("DOMContentLoaded",()=>{
- const button=document.querySelector("#cloudGoogle");
- if(!button)return;
- button.addEventListener("click",async()=>{
+// Google-Login direkt verbinden. Dieses Modul wird wegen des Supabase-Imports
+// möglicherweise erst NACH DOMContentLoaded ausgeführt; daher keinen
+// DOMContentLoaded-Listener verwenden.
+const googleButton=document.querySelector("#cloudGoogle");
+if(googleButton){
+ googleButton.addEventListener("click",async()=>{
   const status=document.querySelector("#cloudStatus");
-  button.disabled=true;
+  googleButton.disabled=true;
   if(status)status.textContent="Google-Anmeldung wird vorbereitet …";
   try{
    if(!supabase)throw new Error("Supabase ist nicht konfiguriert.");
@@ -16,10 +17,12 @@ document.addEventListener("DOMContentLoaded",()=>{
    if(status)status.textContent="Weiterleitung zu Google …";
   }catch(error){
    if(status)status.textContent="Google-Login-Fehler: "+(error?.message||String(error));
-   button.disabled=false;
+   googleButton.disabled=false;
   }
  });
-});
+}else{
+ console.error("Google-Login-Button #cloudGoogle nicht gefunden.");
+}
 const $=s=>document.querySelector(s),home=$("#homeView"),gameView=$("#gameView"),grid=$("#gameGrid"),mount=$("#gameMount");
 let sound=true,activeCategory="Alle",dailyMode=false,activeChallenge=null;
 const get=k=>Number(localStorage.getItem("denkspiel_"+k)||0),set=(k,v)=>localStorage.setItem("denkspiel_"+k,v);
