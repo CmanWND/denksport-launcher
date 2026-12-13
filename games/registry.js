@@ -6,12 +6,12 @@ const simon=make("simon","Memory","Gedächtnis","🎨","#49354d","Merke dir die 
  const flash=i=>{pads[i].classList.add("active");setTimeout(()=>pads[i].classList.remove("active"),300);if(sound())try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=260+i*90;o.start();o.stop(a.currentTime+.12);o.onended=()=>a.close();}catch(e){}};
  const next=()=>{level++;root.querySelector("#lv").textContent=level;seq.push(Math.floor(Math.random()*4));lock=true;seq.forEach((v,n)=>setTimeout(()=>flash(v),450+n*600));setTimeout(()=>{pos=0;lock=false;st.textContent="Du bist dran!";},450+seq.length*600);};
  root.querySelector("#go").onclick=()=>{seq=[];level=0;next();};
- pads.forEach(p=>p.onclick=()=>{if(lock||!seq.length)return;const i=Number(p.dataset.i);flash(i);if(seq[pos]!==i){lock=true;st.textContent="Vorbei – Runde "+level;finish(level);}else if(++pos===seq.length){lock=true;st.textContent="Richtig!";setTimeout(next,650);}});
+ pads.forEach(p=>p.onclick=()=>{if(lock||!seq.length)return;const i=Number(p.dataset.i);flash(i);if(seq[pos]!==i){lock=true;st.textContent="Vorbei – Runde "+level+" · Neue Runde startet …";finish(level*50);setTimeout(()=>{seq=[];level=0;next();},900);}else if(++pos===seq.length){lock=true;st.textContent="Richtig!";setTimeout(next,650);}});
 });
 const numbers=make("numbers","Zahlenfolge","Gedächtnis","🔢","#283f60","Merke dir die Zahlen.",(root,{finish})=>{
  shell(root,"Zahlenfolge","Merke dir die Zahlen und tippe sie anschließend nach.",'<div class="game-status" id="st">Bereit?</div><div id="show" class="number-row"></div><div id="keys" class="number-row"></div><button class="primary" id="go">Start</button>');
  let seq=[],ans=[],round=0,phase="idle",show=root.querySelector("#show"),keys=root.querySelector("#keys"),st=root.querySelector("#st");
- for(let n=0;n<10;n++){const b=document.createElement("button");b.className="number-tile";b.textContent=n;b.onclick=()=>{if(phase!=="input")return;ans.push(n);if(ans.length===seq.length){if(ans.every((v,i)=>v===seq[i])){st.textContent="Richtig!";phase="wait";setTimeout(next,650);}else{st.textContent="Falsch – "+round+" Runden";phase="over";finish(round);}}};keys.appendChild(b);}
+ for(let n=0;n<10;n++){const b=document.createElement("button");b.className="number-tile";b.textContent=n;b.onclick=()=>{if(phase!=="input")return;ans.push(n);if(ans.length===seq.length){if(ans.every((v,i)=>v===seq[i])){st.textContent="Richtig!";phase="wait";setTimeout(next,650);}else{st.textContent="Falsch – Runde "+round+" · Neue Runde startet …";phase="wait";finish(round*40);setTimeout(next,900);}}};keys.appendChild(b);}
  function next(){round++;seq=Array.from({length:Math.min(3+round,9)},()=>Math.floor(Math.random()*10));ans=[];phase="show";show.textContent=seq.join("  ");st.textContent="Einprägen!";setTimeout(()=>{show.textContent="";phase="input";st.textContent="Jetzt eingeben.";},1400+seq.length*180);}
  root.querySelector("#go").onclick=()=>{round=0;next();};
 });
@@ -19,7 +19,7 @@ const reaction=make("reaction","Reaktionstest","Reaktion","⚡","#493b2c","Tippe
  shell(root,"Reaktionstest","Warte auf Grün und tippe so schnell du kannst.",'<button class="reaction-box" id="box">Start drücken</button><p class="game-status" id="st">Bereit?</p><button class="primary" id="go">Start</button>');
  let phase="idle",timer=0,start=0,box=root.querySelector("#box"),st=root.querySelector("#st");
  root.querySelector("#go").onclick=()=>{clearTimeout(timer);phase="wait";box.className="reaction-box ready";box.textContent="Warte …";timer=setTimeout(()=>{phase="go";start=performance.now();box.className="reaction-box go";box.textContent="JETZT!";},1000+Math.random()*2500);};
- box.onclick=()=>{if(phase==="wait"){clearTimeout(timer);phase="idle";st.textContent="Zu früh!";box.textContent="Nochmal versuchen";box.className="reaction-box";}else if(phase==="go"){const ms=Math.round(performance.now()-start);phase="idle";box.className="reaction-box";box.textContent=ms+" ms";st.textContent="Deine Reaktionszeit";finish(Math.max(1,1000-ms));}};
+ box.onclick=()=>{if(phase==="wait"){clearTimeout(timer);phase="idle";st.textContent="Zu früh!";box.textContent="Nochmal versuchen";box.className="reaction-box";}else if(phase==="go"){const ms=Math.round(performance.now()-start);phase="idle";box.className="reaction-box";box.textContent=ms+" ms";st.textContent="Deine Reaktionszeit: "+ms+" ms · Starte die nächste Runde.";finish(Math.max(1,1000-ms));}};
 });
 const math=make("math","Kopfrechnen","Mathematik","➗","#24483f","45 Sekunden Kopfrechnen.",(root,{finish})=>{
  shell(root,"Kopfrechnen","Löse so viele Aufgaben wie möglich in 45 Sekunden.",'<div class="scoreline">Zeit <b id="time">45</b> · Punkte <b id="score">0</b></div><h2 id="q">Bereit?</h2><input class="answer-input" id="ans" type="number" inputmode="numeric" placeholder="Ergebnis"><p class="game-status" id="st"></p><button class="primary" id="go">Start</button>');
@@ -27,7 +27,7 @@ const math=make("math","Kopfrechnen","Mathematik","➗","#24483f","45 Sekunden K
  const ask=()=>{const a=2+Math.floor(Math.random()*15),b=2+Math.floor(Math.random()*12),mul=Math.random()<.5;correct=mul?a*b:a+b;q.textContent=a+(mul?" × ":" + ")+b+" = ?";ans.value="";};
  const submit=()=>{if(!active||ans.value==="")return;if(Number(ans.value)===correct){score++;root.querySelector("#score").textContent=score;st.textContent="Richtig!";ask();}};
  ans.addEventListener("keydown",e=>{if(e.key==="Enter")submit();});
- root.querySelector("#go").onclick=()=>{clearInterval(timer);active=true;left=45;score=0;root.querySelector("#time").textContent=45;root.querySelector("#score").textContent=0;ask();timer=setInterval(()=>{left--;root.querySelector("#time").textContent=left;if(left<=0){clearInterval(timer);active=false;q.textContent=score+" Punkte";finish(score);}},1000);};
+ root.querySelector("#go").onclick=()=>{clearInterval(timer);active=true;left=45;score=0;root.querySelector("#time").textContent=45;root.querySelector("#score").textContent=0;ask();timer=setInterval(()=>{left--;root.querySelector("#time").textContent=left;if(left<=0){clearInterval(timer);active=false;q.textContent=score+" Punkte · Neue Runde startet …";finish(score*10);setTimeout(()=>root.querySelector("#go").click(),900);}},1000);};
 });
 const pattern=make("pattern","Muster merken","Gedächtnis","🟪","#3d3158","Merke dir die leuchtenden Felder.",(root,{finish})=>{
  shell(root,"Muster merken","Wiederhole die aufleuchtenden Felder.",'<div class="pattern-grid">'+Array.from({length:9},(_,i)=>'<button class="pattern-cell" data-i="'+i+'"></button>').join("")+'</div><p class="game-status" id="st">Drücke Start.</p><button class="primary" id="go">Start</button>');
@@ -35,14 +35,14 @@ const pattern=make("pattern","Muster merken","Gedächtnis","🟪","#3d3158","Mer
  const light=i=>{cells[i].classList.add("lit");setTimeout(()=>cells[i].classList.remove("lit"),350);};
  const next=()=>{round++;seq.push(Math.floor(Math.random()*9));phase="show";seq.forEach((v,n)=>setTimeout(()=>light(v),400+n*500));setTimeout(()=>{phase="input";pos=0;st.textContent="Jetzt du!";},400+seq.length*500);};
  root.querySelector("#go").onclick=()=>{seq=[];round=0;next();};
- cells.forEach(c=>c.onclick=()=>{if(phase!=="input")return;const i=Number(c.dataset.i);if(seq[pos]!==i){phase="over";st.textContent="Vorbei – "+round+" Runden";finish(round);}else if(++pos===seq.length){phase="wait";st.textContent="Richtig!";setTimeout(next,600);}});
+ cells.forEach(c=>c.onclick=()=>{if(phase!=="input")return;const i=Number(c.dataset.i);if(seq[pos]!==i){phase="wait";st.textContent="Vorbei – Runde "+round+" · Neue Runde startet …";finish(round*50);setTimeout(()=>{seq=[];round=0;next();},900);}else if(++pos===seq.length){phase="wait";st.textContent="Richtig!";setTimeout(next,600);}});
 });
 const sliding=make("sliding","Schiebepuzzle","Logik & Rätsel","🧩","#34465a","Sortiere die Zahlen von 1 bis 8.",(root,{finish})=>{
  shell(root,"Schiebepuzzle","Verschiebe die Zahlen in die richtige Reihenfolge.",'<div class="scoreline">Züge <b id="moves">0</b></div><div class="slide-grid" id="board"></div><p class="game-status" id="st">Los geht’s!</p><button class="primary" id="go">Neues Puzzle</button>');
  let arr=[],moves=0,board=root.querySelector("#board"),st=root.querySelector("#st");
  const near=i=>[i-3,i+3,i%3?i-1:-1,i%3<2?i+1:-1].filter(n=>n>=0&&n<9);
  const draw=()=>{board.innerHTML=arr.map((v,i)=>'<button class="slide-tile '+(!v?'empty':'')+'" data-i="'+i+'" '+(!v?'disabled':'')+'>'+(v||"")+'</button>').join("");board.querySelectorAll("button").forEach(b=>b.onclick=()=>move(Number(b.dataset.i)));};
- const move=i=>{const z=arr.indexOf(0);if(!near(z).includes(i))return;[arr[z],arr[i]]=[arr[i],arr[z]];moves++;root.querySelector("#moves").textContent=moves;draw();if(arr.every((v,i)=>v===(i+1)%9)){st.textContent="Geschafft in "+moves+" Zügen!";finish(Math.max(1,500-moves));}};
+ const move=i=>{const z=arr.indexOf(0);if(!near(z).includes(i))return;[arr[z],arr[i]]=[arr[i],arr[z]];moves++;root.querySelector("#moves").textContent=moves;draw();if(arr.every((v,i)=>v===(i+1)%9)){st.textContent="Geschafft in "+moves+" Zügen! Neues Puzzle folgt …";finish(Math.max(1,500-moves));setTimeout(()=>root.querySelector("#go").click(),900);}};
  root.querySelector("#go").onclick=()=>{arr=[1,2,3,4,5,6,7,8,0];for(let n=0;n<120;n++){const z=arr.indexOf(0),opts=near(z),i=opts[Math.floor(Math.random()*opts.length)];[arr[z],arr[i]]=[arr[i],arr[z]];}moves=0;root.querySelector("#moves").textContent=0;draw();st.textContent="Viel Erfolg!";};
  root.querySelector("#go").click();
 });
@@ -81,7 +81,7 @@ const sudoku=make("sudoku","Sudoku","Logik & Rätsel","🔢","#34465a","Fülle d
   const status=root.querySelector("#sudokuStatus");
   if(empty){status.textContent=empty+" Felder sind noch leer.";return;}
   if(wrong){status.textContent=wrong+" Zahlen sind noch falsch. Prüfe Zeilen, Spalten und Blöcke.";return;}
-  ended=true;draw();status.textContent="Perfekt! Sudoku gelöst · +"+levels[root.querySelector("#sudokuDifficulty").value].points+" Basispunkte.";finish(levels[root.querySelector("#sudokuDifficulty").value].points);
+  ended=true;draw();status.textContent="Perfekt! Sudoku gelöst · Neues Rätsel folgt …";finish(levels[root.querySelector("#sudokuDifficulty").value].points);setTimeout(generate,900);
  };
  generate();
 });
@@ -112,7 +112,7 @@ const crossword=make("crossword","Kreuzworträtsel","Sprache","📝","#493b55","
  };
  let current=[],inputs=[],ended=false;
  function generate(){
-  current=puzzles[root.querySelector("#crosswordDifficulty").value];inputs=[];ended=false;
+  current=[...puzzles[root.querySelector("#crosswordDifficulty").value]].sort(()=>Math.random()-.5);inputs=[];ended=false;
   const board=root.querySelector("#crosswordBoard");board.innerHTML="";
   current.forEach((entry,index)=>{
    const row=document.createElement("div");row.className="crossword-entry";
@@ -137,8 +137,8 @@ const crossword=make("crossword","Kreuzworträtsel","Sprache","📝","#493b55","
   if(correct!==total){root.querySelector("#crosswordStatus").textContent=correct+" von "+total+" Buchstaben stimmen. Prüfe die Hinweise!";return;}
   ended=true;inputs.forEach(i=>i.disabled=true);
   const points={easy:200,normal:400,hard:650}[root.querySelector("#crosswordDifficulty").value];
-  root.querySelector("#crosswordStatus").textContent="Ausgezeichnet! Alle "+current.length+" Wörter gefunden · +"+points+" Basispunkte.";
-  finish(points);
+  root.querySelector("#crosswordStatus").textContent="Ausgezeichnet! Alle "+current.length+" Wörter gefunden · Neues Rätsel folgt …";
+  finish(points);setTimeout(generate,900);
  };
  generate();
 });
@@ -150,7 +150,7 @@ const pairs=make("pairs","Paare finden","Gedächtnis","🃏","#3c3458","Finde al
  const board=root.querySelector("#pairGrid"),status=root.querySelector("#pairStatus");
  function draw(){board.innerHTML=deck.map((v,i)=>'<button class="pair-card '+(v.open?"open ":"")+(v.done?"done":"")+'" data-i="'+i+'" aria-label="Karte '+(i+1)+'">'+(v.open||v.done?v.symbol:"?")+'</button>').join("");board.querySelectorAll("button").forEach(b=>b.onclick=()=>flip(Number(b.dataset.i)));}
  function start(){deck=[...symbols,...symbols].sort(()=>Math.random()-.5).map(symbol=>({symbol,open:false,done:false}));first=null;lock=false;moves=0;found=0;root.querySelector("#pairMoves").textContent="0";root.querySelector("#pairFound").textContent="0 / 8";status.textContent="Los geht's!";draw();}
- function flip(i){if(lock||deck[i].open||deck[i].done)return;deck[i].open=true;draw();if(first===null){first=i;return;}moves++;root.querySelector("#pairMoves").textContent=moves;if(deck[first].symbol===deck[i].symbol){deck[first].done=true;deck[i].done=true;found++;root.querySelector("#pairFound").textContent=found+" / 8";first=null;draw();if(found===8){status.textContent="Alle Paare gefunden!";finish(Math.max(100,900-moves*25));}}else{lock=true;const old=first;first=null;setTimeout(()=>{deck[old].open=false;deck[i].open=false;lock=false;draw();},750);}}
+ function flip(i){if(lock||deck[i].open||deck[i].done)return;deck[i].open=true;draw();if(first===null){first=i;return;}moves++;root.querySelector("#pairMoves").textContent=moves;if(deck[first].symbol===deck[i].symbol){deck[first].done=true;deck[i].done=true;found++;root.querySelector("#pairFound").textContent=found+" / 8";first=null;draw();if(found===8){status.textContent="Alle Paare gefunden! Neues Deck folgt …";finish(Math.max(100,900-moves*25));setTimeout(start,900);}}else{lock=true;const old=first;first=null;setTimeout(()=>{deck[old].open=false;deck[i].open=false;lock=false;draw();},750);}}
  root.querySelector("#pairStart").onclick=start;start();
 });
 const wordmix=make("wordmix","Wortsalat","Sprache","🔤","#493b55","Entwirre Buchstaben und finde das gesuchte Wort.",(root,{finish})=>{
@@ -159,7 +159,7 @@ const wordmix=make("wordmix","Wortsalat","Sprache","🔤","#493b55","Entwirre Bu
  let chosen=[],index=0,score=0,ended=false;
  const scramble=w=>{let a=[...w];for(let n=0;n<10;n++){const i=Math.floor(Math.random()*a.length),j=Math.floor(Math.random()*a.length);[a[i],a[j]]=[a[j],a[i]];}if(a.join("")===w&&a.length>1)[a[0],a[1]]=[a[1],a[0]];return a.join(" · ");};
  function show(){const q=chosen[index];root.querySelector("#wordRound").textContent=(index+1)+" / 5";root.querySelector("#wordScore").textContent=score;root.querySelector("#wordClue").textContent=q.c;root.querySelector("#wordScramble").textContent=scramble(q.w);root.querySelector("#wordAnswer").value="";root.querySelector("#wordStatus").textContent="Welches Wort wird gesucht?";root.querySelector("#wordSubmit").textContent="Prüfen";root.querySelector("#wordSubmit").onclick=check;root.querySelector("#wordAnswer").focus();}
- function next(){index++;if(index>=5){ended=true;root.querySelector("#wordStatus").textContent="Fertig! "+score+" von 5 Wörtern richtig.";root.querySelector("#wordSubmit").disabled=true;finish(score*120);return;}show();}
+ function next(){index++;if(index>=5){ended=true;root.querySelector("#wordStatus").textContent="Runde abgeschlossen: "+score+" von 5 richtig. Neue Wörter folgen …";finish(score*120);setTimeout(()=>{chosen=bank.slice().sort(()=>Math.random()-.5).slice(0,5);index=0;score=0;ended=false;show();},900);return;}show();}
  function check(){if(ended)return;const q=chosen[index],answer=root.querySelector("#wordAnswer").value.toLocaleUpperCase("de-DE").replace(/Ä/g,"AE").replace(/Ö/g,"OE").replace(/Ü/g,"UE").replace(/ß/g,"SS").replace(/[^A-Z]/g,"");if(answer===q.w){score++;root.querySelector("#wordScore").textContent=score;root.querySelector("#wordStatus").textContent="Richtig!";}else root.querySelector("#wordStatus").textContent="Gesucht war: "+q.w;root.querySelector("#wordSubmit").textContent=index===4?"Auswerten":"Weiter";root.querySelector("#wordSubmit").onclick=next;}
  root.querySelector("#wordSubmit").onclick=check;root.querySelector("#wordAnswer").addEventListener("keydown",e=>{if(e.key==="Enter")check();});
  chosen=bank.sort(()=>Math.random()-.5).slice(0,5);show();
