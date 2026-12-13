@@ -604,3 +604,6 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .g2048-end strong{font-size:27px;font-variant-numeric:tabular-nums}
 .g2048-end span{font-size:13px}
 @media(max-width:420px){.board2048{padding:7px;border-radius:13px}.g2048-bg,.g2048-tiles{inset:7px;gap:5px}.tile2048{padding:2px}.tile2048 span{border-radius:7px}.g2048-footer{font-size:10px}}
+
+.tile2048.merged span{animation:g2048-merge 180ms cubic-bezier(.15,1.4,.35,1)}
+@keyframes g2048-merge{0%{transform:scale(.72);filter:brightness(1.5)}100%{transform:scale(1);filter:brightness(1)}}
