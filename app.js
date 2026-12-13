@@ -24,7 +24,7 @@ if(googleButton){
  console.error("Google-Login-Button #cloudGoogle nicht gefunden.");
 }
 const $=s=>document.querySelector(s),home=$("#homeView"),gameView=$("#gameView"),grid=$("#gameGrid"),mount=$("#gameMount");
-let sound=true,activeCategory="Alle",dailyMode=false,activeChallenge=null;
+let sound=localStorage.getItem("denkspiel_sound")!=="off",activeCategory="Alle",gameSearch="",dailyMode=false,activeChallenge=null,activeGameCleanup=null;
 const get=k=>Number(localStorage.getItem("denkspiel_"+k)||0),set=(k,v)=>localStorage.setItem("denkspiel_"+k,v);
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
 const categories=["Alle",...new Set(games.map(g=>g.category))];
@@ -49,6 +49,8 @@ function levelInfo(){const xp=get("xp"),level=Math.floor(xp/500)+1,within=xp%500
 const dailyIndex=()=>{const d=new Date(),start=new Date(d.getFullYear(),0,0);return Math.floor((d-start)/86400000)%games.length;};
 const dailyGame=()=>games[dailyIndex()];
 function renderFilters(){const el=$("#categoryFilters");el.innerHTML=categories.map(c=>'<button class="filter-chip '+(c===activeCategory?'active':'')+'" data-category="'+c+'">'+c+'</button>').join("");}
+function recentGames(){try{return JSON.parse(localStorage.getItem("denkspiel_recent")||"[]")}catch{return [];}}
+function renderRecent(){const el=$("#recentGames");if(!el)return;const ids=recentGames().filter(id=>games.some(g=>g.id===id)).slice(0,5);el.innerHTML=ids.length?'<div class="recent-title">ZULETZT GESPIELT</div>'+ids.map(id=>{const g=games.find(x=>x.id===id);return '<button class="recent-chip" data-recent-game="'+g.id+'">'+g.icon+' <span>'+g.title+'</span> ↗</button>';}).join(""):"";}
 function renderProfile(){
  const info=levelInfo(),name=localStorage.getItem("denkspiel_profile_name")||"Spieler";
  $("#profileName").textContent=name;$("#levelLabel").textContent="Level "+info.level+" · "+(info.level>=10?"Gehirnlegende":info.level>=7?"Taktik-Ass":info.level>=5?"Denkprofi":info.level>=3?"Kopffuchs":"Anfänger");
@@ -60,22 +62,22 @@ function renderProfile(){
  $("#challengeGrid").innerHTML=challenges.map(c=>{const open=info.level>=c.level,done=localStorage.getItem("denkspiel_challenge_"+c.id)==="1",g=games.find(x=>x.id===c.game);return '<article class="challenge-card '+(!open?"locked":"")+'"><div class="challenge-icon">'+(open?c.icon:"🔒")+'</div><div class="challenge-info"><strong>'+c.title+'</strong><small>'+c.desc+'</small><span>Freischaltung: Level '+c.level+' · Belohnung: '+c.reward+' Punkte</span></div><button class="challenge-btn" data-challenge="'+c.id+'" '+(!open||done?"disabled":"")+'>'+(done?"✓ Geschafft":open?"Starten":"Gesperrt")+'</button></article>';}).join("");
 }
 function render(){
- const shown=games.filter(g=>activeCategory==="Alle"||g.category===activeCategory);
+ const q=gameSearch.trim().toLocaleLowerCase("de");const shown=games.filter(g=>(activeCategory==="Alle"||g.category===activeCategory)&&(!q||(g.title+" "+g.description+" "+g.category).toLocaleLowerCase("de").includes(q)));
  const groups=[...new Set(shown.map(g=>g.category))];
- grid.innerHTML=groups.map(category=>'<section class="game-group"><h3 class="game-group-title">'+category+'</h3><div class="game-group-grid">'+shown.filter(g=>g.category===category).map(g=>'<button class="game-card" data-game="'+g.id+'" style="--tint:'+g.tint+'"><div class="game-icon">'+g.icon+'</div><h3>'+g.title+'</h3><p>'+g.description+'</p><div class="card-bottom"><span>JETZT SPIELEN ↗</span><span class="card-best">★ '+(get("best_"+g.id)||"–")+'</span></div></button>').join("")+'</div></section>').join("");
+ grid.innerHTML=shown.length?groups.map(category=>'<section class="game-group"><h3 class="game-group-title">'+category+'</h3><div class="game-group-grid">'+shown.filter(g=>g.category===category).map(g=>'<button class="game-card" data-game="'+g.id+'" style="--tint:'+g.tint+'"><div class="game-icon">'+g.icon+'</div><h3>'+g.title+'</h3><p>'+g.description+'</p><div class="card-bottom"><span>JETZT SPIELEN ↗</span><span class="card-best">★ '+(get("best_"+g.id)||"–")+'</span></div></button>').join("")+'</div></section>').join(""):'<p class="empty-games">Keine passenden Spiele gefunden. Ändere deinen Suchbegriff oder Genre-Filter.</p>';
  $("#gameCount").textContent=shown.length+" / "+games.length+" SPIELE";$("#availableCount").textContent=games.length;$("#playedCount").textContent=get("played");
  $("#totalPlayed").textContent=get("played")+" Runden";$("#bestCount").textContent=games.filter(g=>get("best_"+g.id)>0).length;
  $("#totalPoints").textContent=get("total_points").toLocaleString("de-DE");
  const dg=dailyGame(),done=localStorage.getItem("denkspiel_daily_"+today())==="1";
  $("#dailyTitle").textContent=dg.title+" wartet auf dich";$("#dailyText").textContent="Heute ist "+dg.category+" gefragt. Spiele die Tageschallenge und sichere dir "+(done?"heute keine weiteren Tagesbonus-Punkte":"50 Extrapunkte")+"!";
  $("#dailyStatus").textContent=done?"✓ Heute bereits abgeschlossen":"Noch nicht gespielt";$("#dailyBtn").textContent=done?"Nochmal spielen ↗":"Challenge starten ↗";
- renderProfile();
+ renderProfile();renderRecent();
 }
 function openGame(id,mode=null){
- const g=games.find(x=>x.id===id);if(!g)return;dailyMode=mode==="daily";activeChallenge=mode&&mode!=="daily"?challenges.find(c=>c.id===mode):null;
+ const g=games.find(x=>x.id===id);if(!g)return;const recent=recentGames().filter(x=>x!==id);recent.unshift(id);localStorage.setItem("denkspiel_recent",JSON.stringify(recent.slice(0,5)));dailyMode=mode==="daily";activeChallenge=mode&&mode!=="daily"?challenges.find(c=>c.id===mode):null;
  home.classList.add("hidden");gameView.classList.remove("hidden");$("#gameTag").textContent=g.category;mount.innerHTML="";
  let finished=false;
- g.mount(mount,{finish:rawScore=>{
+ activeGameCleanup=g.mount(mount,{finish:rawScore=>{
   if(finished)return;finished=true;
   const factor={easy:.8,normal:1,hard:1.5}[$("#difficulty").value]||1;
   const oldLevel=levelInfo().level;
@@ -95,13 +97,16 @@ function openGame(id,mode=null){
  },sound:()=>sound,difficulty:$("#difficulty").value});
  window.scrollTo(0,0);
 }
-function homePage(){mount.innerHTML="";gameView.classList.add("hidden");home.classList.remove("hidden");render();window.scrollTo(0,0);}
+function homePage(){if(typeof activeGameCleanup==="function"){activeGameCleanup();activeGameCleanup=null;}mount.innerHTML="";gameView.classList.add("hidden");home.classList.remove("hidden");render();window.scrollTo(0,0);}
 grid.addEventListener("click",e=>{const b=e.target.closest("[data-game]");if(b)openGame(b.dataset.game);});
 $("#categoryFilters").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(!b)return;activeCategory=b.dataset.category;renderFilters();render();});
+$("#gameSearch").addEventListener("input",e=>{gameSearch=e.target.value;render();});
+$("#recentGames").addEventListener("click",e=>{const b=e.target.closest("[data-recent-game]");if(b)openGame(b.dataset.recentGame);});
+$("#difficulty").value=localStorage.getItem("denkspiel_difficulty")||"normal";$("#difficulty").addEventListener("change",e=>localStorage.setItem("denkspiel_difficulty",e.target.value));
 $("#challengeGrid").addEventListener("click",e=>{const b=e.target.closest("[data-challenge]");if(!b||b.disabled)return;const c=challenges.find(x=>x.id===b.dataset.challenge);if(c)openGame(c.game,c.id);});
 $("#dailyBtn").onclick=()=>openGame(dailyGame().id,"daily");$("#backBtn").onclick=homePage;
 $("#editName").onclick=()=>{const current=localStorage.getItem("denkspiel_profile_name")||"Spieler";const next=prompt("Wie möchtest du im DenkSpiel heißen?",current);if(next!==null){const clean=next.trim().slice(0,22);if(clean){localStorage.setItem("denkspiel_profile_name",clean);renderProfile();}}};
-$("#soundToggle").onclick=()=>{$("#soundToggle").textContent=(sound=!sound)?"🔊":"🔇"};
+$("#soundToggle").textContent=sound?"🔊":"🔇";$("#soundToggle").onclick=()=>{sound=!sound;localStorage.setItem("denkspiel_sound",sound?"on":"off");$("#soundToggle").textContent=sound?"🔊":"🔇"};
 renderFilters();render();
 setupCloud();
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
