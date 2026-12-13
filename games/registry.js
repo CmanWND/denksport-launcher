@@ -455,6 +455,7 @@ const game2048=make("game2048","2048","Strategie","🔢","#34465a","Kombiniere g
     node.className="tile2048 v"+Math.min(t.value,2048)+(t.value>2048?" vbig":"")+(t.id===spawnId?" spawned":"")+(mergedIds.includes(t.id)?" merged":"");
     node.dataset.tile=String(t.id);
     node.innerHTML="<span>"+t.value+"</span>";
+    if(mergedIds.includes(t.id))node.addEventListener("animationend",()=>node.classList.remove("merged"),{once:true});
     tilesEl.appendChild(node);tileNodes.set(t.id,node);
    }else{
     node.className="tile2048 v"+Math.min(t.value,2048)+(t.value>2048?" vbig":"");
@@ -484,7 +485,7 @@ const game2048=make("game2048","2048","Strategie","🔢","#34465a","Kombiniere g
   draw(true,null,mergedIds);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    if(ended)return;
-   addTile();draw(true,board.find((t,i)=>t&& !before.some(old=>old?.id===t.id))?.id||null);
+   addTile();const spawned=board.find(t=>t&&!before.some(old=>old?.id===t.id)&&!mergedIds.includes(t.id));draw(true,spawned?.id||null);
    if(merged.length)status.textContent="+"+merged.reduce((a,b)=>a+b,0)+" durch Verschmelzungen!";
    else status.textContent="Gut geschoben – weiter!";
    animating=false;
