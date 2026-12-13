@@ -304,3 +304,31 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .wt-grid .wt-pair:disabled{opacity:.2;color:inherit}
 .wt-log{min-height:84px}
 @media(max-width:520px){.wt-grid{font-size:11px}.wt-char{width:9px}.wt-address{width:43px;flex-basis:43px}.wt-grid .wt-word,.wt-grid .wt-pair{font-size:11px}}
+
+
+/* New puzzle genres */
+.ng-wrap,.ws-meta,.bp-meta{margin-top:12px}
+.ng-meta,.ws-meta,.bp-meta{font-size:13px;color:var(--muted);margin-bottom:12px}
+.ng-board{display:grid;grid-template-columns:42px repeat(var(--ng-n),minmax(25px,1fr));gap:3px;max-width:560px;margin:0 auto 14px;align-items:stretch}
+.ng-corner{min-height:34px}
+.ng-colclue,.ng-rowclue{display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:11px;font-weight:700;line-height:1.2;white-space:pre-line}
+.ng-colclue{min-height:45px;align-items:end;padding-bottom:5px}
+.ng-rowclue{justify-content:flex-end;padding-right:6px}
+.ng-cell{aspect-ratio:1;border:1px solid var(--border);border-radius:4px;background:var(--surface-2);min-width:0;padding:0}
+.ng-cell.filled{background:#75a88a;border-color:#75a88a;box-shadow:inset 0 0 0 2px #47765b}
+.ng-cell.crossed:after{content:"×";color:var(--muted);font-size:18px}
+.ng-actions,.ws-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.ws-tubes{display:flex;justify-content:center;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:18px 4px;min-height:190px}
+.ws-tube{width:43px;height:142px;border:2px solid var(--muted);border-top:0;border-radius:0 0 14px 14px;background:var(--surface-2);padding:4px;display:flex;align-items:flex-end;overflow:hidden}
+.ws-tube.selected{outline:3px solid var(--accent);outline-offset:3px;transform:translateY(-5px)}
+.ws-liquid{width:100%;height:100%;display:flex;flex-direction:column-reverse;overflow:hidden;border-radius:0 0 8px 8px}
+.ws-liquid i{height:25%;width:100%;border-top:1px solid #ffffff55;display:block}
+.bp-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;width:min(100%,440px);margin:14px auto;background:var(--surface-2);padding:7px;border-radius:12px}
+.bp-cell{aspect-ratio:1;min-width:0;border:1px solid var(--border);border-radius:4px;background:var(--surface)}
+.bp-cell.occupied{background:#83a76d;border-color:#83a76d}
+.bp-pieces{display:flex;justify-content:space-around;align-items:center;gap:10px;min-height:95px}
+.bp-piece{min-width:82px;min-height:76px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);display:grid;place-items:center;padding:8px}
+.bp-piece.selected{outline:2px solid var(--accent);background:var(--surface)}
+.bp-mini{display:grid;grid-template-columns:repeat(4,12px);grid-template-rows:repeat(4,12px);gap:2px}
+.bp-mini i{background:#83a76d;border-radius:2px}
+@media(max-width:480px){.ng-board{grid-template-columns:34px repeat(var(--ng-n),minmax(22px,1fr));gap:2px}.ng-colclue,.ng-rowclue{font-size:10px}.bp-board{gap:3px;padding:5px}.bp-piece{min-width:68px}.bp-mini{grid-template-columns:repeat(4,10px);grid-template-rows:repeat(4,10px)}.ws-tube{width:37px;height:126px}}
