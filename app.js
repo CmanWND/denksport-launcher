@@ -1,5 +1,5 @@
 import { supabase, isConfigured } from "./supabase.js";
-import { games } from "./games/registry.js?v=31";
+import { games } from "./games/registry.js?v=32";
 
 // Google-Login direkt verbinden. Dieses Modul wird wegen des Supabase-Imports
 // möglicherweise erst NACH DOMContentLoaded ausgeführt; daher keinen
@@ -114,7 +114,7 @@ if("serviceWorker"in navigator&&location.protocol.startsWith("http")){
  navigator.serviceWorker.addEventListener("controllerchange",()=>{
   if(!refreshing){refreshing=true;location.reload();}
  });
- navigator.serviceWorker.register("./sw.js?v=31",{updateViaCache:"none"}).then(reg=>{
+ navigator.serviceWorker.register("./sw.js?v=32",{updateViaCache:"none"}).then(reg=>{
   reg.update().catch(()=>{});
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   reg.addEventListener("updatefound",()=>{
