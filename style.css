@@ -252,3 +252,40 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .logic-port-space{min-width:4px}
 @media(max-width:850px){.game-group-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.game-group-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.game-group-grid .game-card{padding:12px;min-height:155px}.game-group-grid .game-card p{font-size:11px}}
+
+
+/* Ödland-Terminals und mechanisches Schlossknacken */
+.wasteland-terminal,.lock-game{max-width:760px;margin:12px auto;padding:16px;border:1px solid #536c4d;border-radius:12px;background:linear-gradient(145deg,#17241c,#101a16);color:#b5e69b;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;text-align:left;box-shadow:inset 0 0 35px #0b130d,0 12px 35px #0004}
+.wt-top,.lock-top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid #54704b;color:#83b96c;font-size:10px;letter-spacing:.13em;font-weight:900}
+.wt-screen{margin:12px 0;padding:14px;background:#08110b;border:1px solid #344d34;box-shadow:inset 0 0 24px #000}
+.wt-banner{font-size:clamp(10px,2.4vw,14px);font-weight:900;text-align:center;margin-bottom:12px;color:#c5f7a8}
+.wt-meta{font-size:10px;color:#759c6a;margin-bottom:12px}
+.wt-log{min-height:110px;max-height:180px;overflow:auto;color:#8fb77b;font-size:12px;line-height:1.7;text-align:left}
+.wt-line{color:#d2f6b8}.wt-success{color:#b7f58a;font-weight:900}.wt-fail{color:#f18a72;font-weight:900}
+.wt-words{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:14px 0}
+.wt-word{display:flex;gap:12px;align-items:center;padding:8px 10px;border:1px solid #304b32;border-radius:3px;background:#122116;color:#a8d58d;text-align:left;font:700 14px ui-monospace,monospace;letter-spacing:.12em}
+.wt-word span{color:#567c52;font-size:10px}.wt-word:hover:not(:disabled){background:#29462c;border-color:#8fbd71}.wt-word:disabled{opacity:.35;text-decoration:line-through}
+.wt-feedback{min-height:34px;padding-top:9px;border-top:1px dashed #3d5938;color:#d0eead;font-size:11px;line-height:1.5}
+.wt-stats,.lp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.wt-stats span,.lp-stats span{padding:9px 5px;border:1px solid #344d34;background:#101b13;text-align:center;color:#71936c;font-size:9px;letter-spacing:.08em}
+.wt-stats b,.lp-stats b{display:block;color:#d1f2b5;font-size:17px;margin-top:4px}
+.wt-actions,.lp-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.wt-actions button,.lp-actions button{font-family:inherit;font-size:11px}.wt-actions button:disabled,.lp-actions button:disabled{opacity:.35;cursor:not-allowed}
+.lock-game{border-color:#77613b;background:linear-gradient(145deg,#29251c,#171711);color:#e4c78c}
+.lock-top{color:#c7a86d;border-color:#62502e}
+.lock-visual{display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap;padding:18px 8px}
+.lock-face{position:relative;width:190px;height:190px;border:12px ridge #8e7448;border-radius:50%;background:radial-gradient(circle,#8c7950 0 8%,#453a28 9% 24%,#79623c 25% 35%,#342e22 36% 100%);box-shadow:inset 0 0 20px #000,0 8px 22px #0008;display:grid;place-items:center}
+.lock-keyway{position:relative;width:34px;height:72px;border-radius:18px 18px 7px 7px;background:#100f0b;border:3px solid #b49a65;display:flex;align-items:center;justify-content:center}
+.lock-core{position:absolute;width:8px;height:8px;border-radius:50%;background:#c9aa6a;top:7px;box-shadow:0 0 8px #f4d28b}
+.lock-pick{position:absolute;width:4px;height:65px;bottom:15px;left:12px;transform-origin:50% 100%;background:linear-gradient(90deg,#9aa4a1,#f0e2b8,#68716c);border-radius:4px;transition:transform .12s}
+.lock-rivet{position:absolute;width:9px;height:9px;border-radius:50%;background:#b49a65;box-shadow:inset 0 0 3px #332816}
+.lock-rivet.one{top:12px;left:50%}.lock-rivet.two{bottom:12px;left:50%}.lock-rivet.three{left:12px;top:50%}.lock-rivet.four{right:12px;top:50%}
+.lock-face.unlocked{filter:drop-shadow(0 0 15px #8dcf73);transform:rotate(22deg)}
+.lock-face.jammed{animation:lock-jam .18s linear 2}
+@keyframes lock-jam{0%,100%{translate:0}25%{translate:-5px}75%{translate:5px}}
+.lock-readout{min-width:145px;max-width:200px;padding:13px;border:1px solid #62502e;background:#17160f}
+.lock-readout span{display:block;color:#a88b58;font-size:9px;letter-spacing:.16em}.lock-readout b{display:block;color:#f0d7a1;font-size:17px;margin:9px 0}.lock-readout small{display:block;color:#b8a47a;font-size:10px;line-height:1.5}
+.lp-controls{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:10px 0 14px}
+.lp-controls label{display:grid;gap:8px;color:#cbb587;font-size:11px}.lp-controls label b{float:right;color:#f0d7a1;font-size:14px}
+.lp-controls input{width:100%;accent-color:#c49a52}
+.lp-stats span{border-color:#59492c;background:#1a1912;color:#a88b58}.lp-stats b{color:#f0d7a1}
+@media(max-width:520px){.wt-word{font-size:12px;padding:9px 6px;letter-spacing:.06em}.wt-screen{padding:9px}.lp-controls{grid-template-columns:1fr}.lock-face{width:160px;height:160px}}
