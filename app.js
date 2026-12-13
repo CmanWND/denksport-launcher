@@ -1,0 +1,9 @@
+import { games } from "./games/registry.js";
+const $=s=>document.querySelector(s),home=$("#homeView"),gameView=$("#gameView"),grid=$("#gameGrid"),mount=$("#gameMount");
+let sound=true;
+const get=k=>Number(localStorage.getItem("denkspiel_"+k)||0),set=(k,v)=>localStorage.setItem("denkspiel_"+k,v);
+function render(){grid.innerHTML=games.map(g=>`<button class="game-card" data-game="${g.id}" style="--tint:${g.tint}"><div class="game-icon">${g.icon}</div><h3>${g.title}</h3><p>${g.description}</p><div class="card-bottom"><span>JETZT SPIELEN ↗</span><span class="card-best">★ ${get("best_"+g.id)||"–"}</span></div></button>`).join("");$("#gameCount").textContent=games.length+" SPIELE";$("#availableCount").textContent=games.length;$("#playedCount").textContent=get("played");$("#totalPlayed").textContent=get("played")+" Runden";$("#bestCount").textContent=games.filter(g=>get("best_"+g.id)>0).length}
+function openGame(id){let g=games.find(x=>x.id===id);if(!g)return;home.classList.add("hidden");gameView.classList.remove("hidden");$("#gameTag").textContent=g.category;mount.innerHTML="";g.mount(mount,{finish:score=>{set("played",get("played")+1);if(score>get("best_"+id))set("best_"+id,score);render()},sound:()=>sound});window.scrollTo(0,0)}
+function homePage(){mount.innerHTML="";gameView.classList.add("hidden");home.classList.remove("hidden");render();window.scrollTo(0,0)}
+grid.addEventListener("click",e=>{let b=e.target.closest("[data-game]");if(b)openGame(b.dataset.game)});$("#backBtn").onclick=homePage;$("#homeLink").onclick=e=>{e.preventDefault();homePage()};$("#soundToggle").onclick=()=>{$("#soundToggle").textContent=(sound=!sound)?"🔊":"🔇"};render();
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
