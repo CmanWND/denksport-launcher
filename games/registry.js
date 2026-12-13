@@ -317,7 +317,6 @@ const schaltkreis=make("schaltkreis","Logik-Labor","Technik & Logik","💡","#25
   else if(!allGatesUsed)status.textContent="Noch nicht alle vorgegebenen Gatter sind mit der Lampe verbunden.";
   else if(got.includes("–"))status.textContent="Signalweg unvollständig. Prüfe, ob jedes Gatter einen Eingang hat.";
   else status.textContent=got===current().target?"Fast geschafft – prüfe die fehlenden Verbindungen.":"Die Logik stimmt noch nicht. Vergleiche IST und SOLL in der Tabelle.";
-  root.querySelector("#logicWires").textContent=Object.keys(connections).length;
   return success;
  }
  function refresh(){
