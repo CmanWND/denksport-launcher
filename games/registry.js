@@ -86,7 +86,7 @@ const sliding=make("sliding","Schiebepuzzle","Logik & Rätsel","🧩","#34465a",
 
 const sudoku=make("sudoku","Sudoku","Logik & Rätsel","🔢","#34465a","Fülle das Zahlenquadrat logisch aus.",(root,{finish})=>{
  shell(root,"Sudoku","Wähle zuerst den Schwierigkeitsgrad. Je schwieriger das Rätsel, desto mehr Punkte gibt es.",'<div class="puzzle-controls"><label>Komplexität <select id="sudokuDifficulty"><option value="easy">Leicht · 32 Felder · 250 Punkte</option><option value="normal" selected>Normal · 42 Felder · 450 Punkte</option><option value="hard">Schwer · 52 Felder · 700 Punkte</option></select></label><button class="secondary" id="sudokuNew">Neues Rätsel</button></div><div class="sudoku-tools"><span class="game-status" id="sudokuStatus\">Fülle die leeren Felder aus.</span></div><div class="sudoku-board" id="sudokuBoard" aria-label="Sudoku Spielfeld"></div><div class="sudoku-numbers" id="sudokuNumbers"></div><button class="primary" id="sudokuCheck">Lösung prüfen</button>');
- let solution=[],puzzle=[],selected=null,ended=false,holes=42;
+ let solution=[],puzzle=[],givens=[],selected=null,ended=false,holes=42;
  const levels={easy:{holes:32,points:250},normal:{holes:42,points:450},hard:{holes:52,points:700}};
  const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
  const pattern=(r,c)=>(r*3+Math.floor(r/3)+c)%9;
@@ -98,19 +98,20 @@ const sudoku=make("sudoku","Sudoku","Logik & Rätsel","🔢","#34465a","Fülle d
   solution=rows.map(r=>cols.map(c=>nums[pattern(r,c)]));
   puzzle=solution.map(row=>[...row]);let remaining=holes;
   while(remaining>0){const r=Math.floor(Math.random()*9),c=Math.floor(Math.random()*9);if(puzzle[r][c]){puzzle[r][c]=0;remaining--;}}
-  selected=null;ended=false;draw();
+  givens=puzzle.map(row=>row.map(v=>v!==0));selected=null;ended=false;draw();
   root.querySelector("#sudokuStatus").textContent=holes+" Felder fehlen. Viel Erfolg!";
  }
  function draw(){
   const board=root.querySelector("#sudokuBoard");board.innerHTML="";
   puzzle.forEach((row,r)=>row.forEach((v,c)=>{
-   const b=document.createElement("button");b.type="button";b.className="sudoku-cell"+(v?" given":"")+(selected&&selected[0]===r&&selected[1]===c?" selected":"")+(r%3===2&&r!==8?" block-bottom":"")+(c%3===2&&c!==8?" block-right":"");
+   const b=document.createElement("button");b.type="button";b.className="sudoku-cell"+(givens[r][c]?" given":v?" user-entry":"")+(selected&&selected[0]===r&&selected[1]===c?" selected":"")+(r%3===2&&r!==8?" block-bottom":"")+(c%3===2&&c!==8?" block-right":"");
    b.textContent=v||"";b.setAttribute("aria-label","Zeile "+(r+1)+", Spalte "+(c+1)+", "+(v||"leer"));
-   b.disabled=!!v||ended;b.onclick=()=>{selected=[r,c];draw();};board.appendChild(b);
+   b.disabled=givens[r][c]||ended;b.onclick=()=>{selected=[r,c];draw();};board.appendChild(b);
   }));
  }
  const keys=root.querySelector("#sudokuNumbers");
- for(let n=1;n<=9;n++){const b=document.createElement("button");b.type="button";b.className="number-tile";b.textContent=n;b.onclick=()=>{if(!selected||ended)return;const [r,c]=selected;puzzle[r][c]=n;draw();};keys.appendChild(b);}
+ const clear=document.createElement("button");clear.type="button";clear.className="number-tile sudoku-clear";clear.textContent="⌫";clear.setAttribute("aria-label","Eigene Zahl entfernen");clear.onclick=()=>{if(!selected||ended)return;const [r,c]=selected;if(!givens[r][c]){puzzle[r][c]=0;draw();}};keys.appendChild(clear);
+ for(let n=1;n<=9;n++){const b=document.createElement("button");b.type="button";b.className="number-tile";b.textContent=n;b.onclick=()=>{if(!selected||ended)return;const [r,c]=selected;if(givens[r][c])return;puzzle[r][c]=n;draw();};keys.appendChild(b);}
  root.querySelector("#sudokuNew").onclick=generate;root.querySelector("#sudokuDifficulty").onchange=generate;
  root.querySelector("#sudokuCheck").onclick=()=>{
   if(ended)return;
