@@ -53,6 +53,7 @@ function openGame(id,mode=null){
  g.mount(mount,{finish:rawScore=>{
   if(finished)return;finished=true;
   const factor={easy:.8,normal:1,hard:1.5}[$("#difficulty").value]||1;
+  const oldLevel=levelInfo().level;
   let points=Math.max(0,Math.round(Number(rawScore||0)*factor)),bonus=0;
   if(dailyMode&&localStorage.getItem("denkspiel_daily_"+today())!=="1"){bonus+=50;localStorage.setItem("denkspiel_daily_"+today(),"1");set("daily_count",get("daily_count")+1);}
   if(activeChallenge&&Number(rawScore)>=activeChallenge.target&&localStorage.getItem("denkspiel_challenge_"+activeChallenge.id)!=="1"){
@@ -62,7 +63,7 @@ function openGame(id,mode=null){
   set("played",get("played")+1);set("played_"+id,get("played_"+id)+1);
   set("total_points",get("total_points")+points);set("xp",get("xp")+xpEarned);
   if(points>get("best_"+id))set("best_"+id,points);
-  const oldLevel=levelInfo().level;render();const newLevel=levelInfo().level;
+  render();const newLevel=levelInfo().level;
   const result=document.createElement("p");result.className="result-points";
   result.textContent="+"+points.toLocaleString("de-DE")+" Punkte · +"+xpEarned+" XP"+(bonus?" · Bonus: "+bonus+" Punkte":"")+(newLevel>oldLevel?" · LEVELAUFSTIEG! Level "+newLevel:"");
   mount.querySelector(".game-shell")?.appendChild(result);
