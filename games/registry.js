@@ -112,7 +112,7 @@ const crossword=make("crossword","Kreuzworträtsel","Sprache","📝","#493b55","
  };
  let current=[],inputs=[],ended=false;
  function generate(){
-  current=[...puzzles[root.querySelector("#crosswordDifficulty").value]].sort(()=>Math.random()-.5);inputs=[];ended=false;
+  const count={easy:3,normal:5,hard:7}[root.querySelector("#crosswordDifficulty").value];const pool=Object.values(puzzles).flat();current=pool.slice().sort(()=>Math.random()-.5).slice(0,count);inputs=[];ended=false;
   const board=root.querySelector("#crosswordBoard");board.innerHTML="";
   current.forEach((entry,index)=>{
    const row=document.createElement("div");row.className="crossword-entry";
