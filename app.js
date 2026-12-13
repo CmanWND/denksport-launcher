@@ -1,5 +1,25 @@
 import { supabase, isConfigured } from "./supabase.js";
 import { games } from "./games/registry.js";
+
+// Google-Login früh verbinden und Fehler direkt sichtbar machen.
+document.addEventListener("DOMContentLoaded",()=>{
+ const button=document.querySelector("#cloudGoogle");
+ if(!button)return;
+ button.addEventListener("click",async()=>{
+  const status=document.querySelector("#cloudStatus");
+  button.disabled=true;
+  if(status)status.textContent="Google-Anmeldung wird vorbereitet …";
+  try{
+   if(!supabase)throw new Error("Supabase ist nicht konfiguriert.");
+   const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:"https://cmanwnd.github.io/denksport-launcher/"}});
+   if(error)throw error;
+   if(status)status.textContent="Weiterleitung zu Google …";
+  }catch(error){
+   if(status)status.textContent="Google-Login-Fehler: "+(error?.message||String(error));
+   button.disabled=false;
+  }
+ });
+});
 const $=s=>document.querySelector(s),home=$("#homeView"),gameView=$("#gameView"),grid=$("#gameGrid"),mount=$("#gameMount");
 let sound=true,activeCategory="Alle",dailyMode=false,activeChallenge=null;
 const get=k=>Number(localStorage.getItem("denkspiel_"+k)||0),set=(k,v)=>localStorage.setItem("denkspiel_"+k,v);
@@ -135,11 +155,6 @@ async function setupCloud(){
  }
  const callbackError=params.get("error_description")||params.get("error");
  if(callbackError)cloudStatus("Supabase meldet: "+callbackError);
- $("#cloudGoogle").onclick=async()=>{
-  cloudStatus("Weiterleitung zu Google …");
-  const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});
-  if(error)cloudStatus("Google-Anmeldung fehlgeschlagen: "+error.message);
- };
  $("#cloudLogin").onclick=async()=>{
   const {data,error}=await supabase.auth.signInWithPassword({email:$("#cloudEmail").value.trim(),password:$("#cloudPassword").value});
   if(error){cloudStatus(error.message);return;}
