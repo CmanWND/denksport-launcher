@@ -166,13 +166,13 @@ const wordmix=make("wordmix","Wortsalat","Sprache","🔤","#493b55","Entwirre Bu
 });
 const game2048=make("game2048","2048","Strategie","🔢","#34465a","Kombiniere gleiche Zahlen bis zur 2048.",(root,{finish})=>{
  shell(root,"2048","Schiebe die Zahlen. Gleiche Werte verschmelzen zu einer größeren Zahl.",'<div class="scoreline">Punkte <b id="g2048Score">0</b> · Bestwert <b id="g2048Best">0</b></div><div class="board2048" id="board2048"></div><div class="move-pad"><button data-dir="up">↑</button><div><button data-dir="left">←</button><button data-dir="down">↓</button><button data-dir="right">→</button></div></div><p class="game-status" id="g2048Status">Nutze Pfeiltasten oder die Richtungstasten.</p><button class="primary" id="g2048New">Neues Spiel</button>');
- let board=[],score=0,ended=false;
+ let board=[],score=0,ended=false,milestoneAwarded=false;
  const el=root.querySelector("#board2048"),status=root.querySelector("#g2048Status");
  function addTile(){const empty=[];board.forEach((v,i)=>{if(!v)empty.push(i);});if(empty.length)board[empty[Math.floor(Math.random()*empty.length)]]=Math.random()<.9?2:4;}
  function draw(){el.innerHTML=board.map(v=>'<div class="tile2048 '+(v?"v"+Math.min(v,2048):"")+'">'+(v||"")+'</div>').join("");root.querySelector("#g2048Score").textContent=score;root.querySelector("#g2048Best").textContent=Math.max(score,Number(localStorage.getItem("denkspiel_2048_best")||0));}
- function start(){board=Array(16).fill(0);score=0;ended=false;addTile();addTile();status.textContent="Viel Erfolg!";draw();}
+ function start(){board=Array(16).fill(0);score=0;ended=false;milestoneAwarded=false;addTile();addTile();status.textContent="Neue Runde – kombiniere die Zahlen!";draw();}
  function lineMove(line){const vals=line.filter(Boolean),out=[];for(let i=0;i<vals.length;i++){if(vals[i]===vals[i+1]){out.push(vals[i]*2);score+=vals[i]*2;i++;}else out.push(vals[i]);}while(out.length<4)out.push(0);return out;}
- function move(dir){if(ended)return;const old=board.join(",");let next=Array(16).fill(0);for(let n=0;n<4;n++){let ids=[];for(let k=0;k<4;k++){if(dir==="left")ids.push(n*4+k);if(dir==="right")ids.push(n*4+(3-k));if(dir==="up")ids.push(k*4+n);if(dir==="down")ids.push((3-k)*4+n);}const vals=lineMove(ids.map(i=>board[i]));ids.forEach((id,k)=>next[id]=vals[k]);}board=next;if(board.join(",")===old)return;addTile();draw();if(score>Number(localStorage.getItem("denkspiel_2048_best")||0))localStorage.setItem("denkspiel_2048_best",score);if(board.includes(2048)){ended=true;status.textContent="2048 erreicht! Großartig!";finish(score+500);}else if(!board.some((v,i)=>!v&&board.length)){if(!canMove()){ended=true;status.textContent="Keine Züge mehr. Spiel beendet.";finish(score);}}}
+ function move(dir){if(ended)return;const old=board.join(",");let next=Array(16).fill(0);for(let n=0;n<4;n++){let ids=[];for(let k=0;k<4;k++){if(dir==="left")ids.push(n*4+k);if(dir==="right")ids.push(n*4+(3-k));if(dir==="up")ids.push(k*4+n);if(dir==="down")ids.push((3-k)*4+n);}const vals=lineMove(ids.map(i=>board[i]));ids.forEach((id,k)=>next[id]=vals[k]);}board=next;if(board.join(",")===old)return;addTile();draw();if(score>Number(localStorage.getItem("denkspiel_2048_best")||0))localStorage.setItem("denkspiel_2048_best",score);if(board.includes(2048)&&!milestoneAwarded){milestoneAwarded=true;status.textContent="2048 erreicht! Weiter geht’s – +500 Bonus.";finish(score+500);}if(!canMove()){ended=true;status.textContent="Keine Züge mehr. Neue Runde startet …";finish(score);setTimeout(start,1000);}}
  function canMove(){for(let r=0;r<4;r++)for(let c=0;c<4;c++){const i=r*4+c;if(c<3&&board[i]===board[i+1]||r<3&&board[i]===board[i+4])return true;}return false;}
  root.querySelectorAll("[data-dir]").forEach(b=>b.onclick=()=>move(b.dataset.dir));root.querySelector("#g2048New").onclick=start;
  const key=e=>{const d={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"}[e.key];if(d&&!ended){e.preventDefault();move(d);}};document.addEventListener("keydown",key);
@@ -195,11 +195,11 @@ const quiz=make("quiz","Wissensquiz","Wissen","🧠","#24483f","Teste dein Allge
   ["Wie viele Kontinente gibt es nach gängiger Zählung?",["5","6","7","8"],2],
   ["Welches Instrument hat normalerweise Tasten?",["Geige","Trompete","Klavier","Flöte"],2]
  ];
- let questions=bank.sort(()=>Math.random()-.5).slice(0,10),index=0,score=0,answered=false,ended=false;
+ let questions=bank.slice().sort(()=>Math.random()-.5).slice(0,10),index=0,score=0,answered=false,ended=false;
  const q=root.querySelector("#quizQuestion"),opts=root.querySelector("#quizOptions"),status=root.querySelector("#quizStatus"),next=root.querySelector("#quizNext");
  function show(){const item=questions[index];answered=false;root.querySelector("#quizProgress").textContent=(index+1)+" / 10";root.querySelector("#quizScore").textContent=score;q.textContent=item[0];opts.innerHTML=item[1].map((v,i)=>'<button class="quiz-option" data-answer="'+i+'">'+v+'</button>').join("");opts.querySelectorAll("button").forEach(b=>b.onclick=()=>answer(Number(b.dataset.answer)));status.textContent="Wähle eine Antwort.";next.disabled=true;next.textContent=index===9?"Ergebnis":"Weiter";}
  function answer(n){if(answered||ended)return;answered=true;const correct=questions[index][2];if(n===correct){score++;root.querySelector("#quizScore").textContent=score;status.textContent="Richtig!";}else status.textContent="Leider falsch. Richtig ist: "+questions[index][1][correct];opts.querySelectorAll("button").forEach((b,i)=>{b.disabled=true;if(i===correct)b.classList.add("correct");else if(i===n)b.classList.add("wrong");});next.disabled=false;}
- next.onclick=()=>{if(!answered)return;if(index===9){ended=true;status.textContent="Quiz beendet: "+score+" von 10 richtig.";next.disabled=true;finish(score*100);}else{index++;show();}};
+ next.onclick=()=>{if(!answered)return;if(index===9){ended=true;status.textContent="Runde beendet: "+score+" von 10 richtig. Neue Fragen folgen …";finish(score*100);setTimeout(()=>{questions=bank.slice().sort(()=>Math.random()-.5).slice(0,10);index=0;score=0;ended=false;show();},900);}else{index++;show();}};
  show();
 });
 
@@ -207,15 +207,16 @@ const quiz=make("quiz","Wissensquiz","Wissen","🧠","#24483f","Teste dein Allge
 const mastermind=make("mastermind","Codeknacker","Logik & Rätsel","🔐","#4b3b62","Knacke den geheimen Farbcode in acht Versuchen.",(root,{finish})=>{
  shell(root,"Codeknacker","Finde den geheimen Code aus vier Farben. Nach jedem Versuch zeigen dir die Hinweise, wie viele Farben richtig liegen.",'<div class="scoreline">Versuch <b id="mmTurn">1 / 8</b></div><div class="mm-selects" id="mmSelects"></div><button class="primary" id="mmCheck">Versuch prüfen</button><div class="mm-history" id="mmHistory"></div><p class="game-status" id="mmStatus">Wähle vier Farben.</p>');
  const colors=[["Koralle","#ef6461"],["Blau","#4d8ee8"],["Grün","#45b879"],["Gelb","#edc84c"],["Violett","#a879db"],["Türkis","#43c5c2"]];
- const secret=Array.from({length:4},()=>Math.floor(Math.random()*colors.length));
+ let secret=Array.from({length:4},()=>Math.floor(Math.random()*colors.length));
  let turn=1,ended=false;
  const selects=root.querySelector("#mmSelects"),history=root.querySelector("#mmHistory"),status=root.querySelector("#mmStatus"),check=root.querySelector("#mmCheck");
  selects.innerHTML=Array.from({length:4},(_,i)=>'<label class="mm-select-wrap"><span>Farbe '+(i+1)+'</span><select class="mm-select" aria-label="Farbe '+(i+1)+'">'+colors.map((c,n)=>'<option value="'+n+'">'+c[0]+'</option>').join("")+'</select></label>').join("");
  function evaluate(guess){let exact=0,remaining=secret.slice(),other=guess.slice();for(let i=0;i<4;i++){if(other[i]===secret[i]){exact++;remaining[i]=-1;other[i]=-1;}}let misplaced=0;for(let i=0;i<4;i++){if(other[i]<0)continue;const at=remaining.indexOf(other[i]);if(at>=0){misplaced++;remaining[at]=-1;}}return {exact,misplaced};}
+ function newCode(){secret=Array.from({length:4},()=>Math.floor(Math.random()*colors.length));turn=1;ended=false;history.innerHTML="";check.disabled=false;root.querySelector("#mmTurn").textContent="1 / 8";status.textContent="Neuer Farbcode – knacke ihn!";selects.querySelectorAll("select").forEach(s=>s.value="0");}
  check.onclick=()=>{if(ended)return;const guess=[...selects.querySelectorAll("select")].map(x=>Number(x.value));const result=evaluate(guess);const row=document.createElement("div");row.className="mm-history-row";row.innerHTML='<span class="mm-guess">'+guess.map(v=>'<i style="background:'+colors[v][1]+'"></i>').join("")+'</span><span>'+result.exact+' exakt · '+result.misplaced+' richtige Farbe</span>';history.prepend(row);
- if(result.exact===4){ended=true;status.textContent="Code geknackt! Versuche: "+turn+".";check.disabled=true;finish(500+(8-turn)*100);return;}
- if(turn===8){ended=true;status.textContent="Nicht geknackt. Der Code war: "+secret.map(v=>colors[v][0]).join(", ")+".";
- check.disabled=true;finish(50);return;}
+ if(result.exact===4){ended=true;status.textContent="Code geknackt! Neuer Code folgt …";check.disabled=true;finish(500+(8-turn)*100);setTimeout(newCode,900);return;}
+ if(turn===8){ended=true;status.textContent="Nicht geknackt. Code: "+secret.map(v=>colors[v][0]).join(", ")+". Neuer Code folgt …";
+ check.disabled=true;finish(50);setTimeout(newCode,1100);return;}
  turn++;root.querySelector("#mmTurn").textContent=turn+" / 8";status.textContent="Noch nicht. Probiere eine andere Kombination.";
  };
 });
@@ -234,9 +235,9 @@ const schaltkreis=make("schaltkreis","Logik-Labor","Technik & Logik","💡","#25
   {title:"08 · Kombinationsschaltung",prompt:"Baue ODER aus XOR und UND: Beide Ergebnisse gehen in das letzte ODER-Gatter.",target:"0111",gates:[["g1","XOR"],["g2","AND"],["g3","OR"]],solution:{"g1:in1":"A","g1:in2":"B","g2:in1":"A","g2:in2":"B","g3:in1":"g1","g3:in2":"g2","L:in1":"g3"}}
  ];
  const gateInfo={AND:{symbol:"∧",name:"UND",inputs:2},OR:{symbol:"∨",name:"ODER",inputs:2},XOR:{symbol:"⊕",name:"XOR",inputs:2},NOT:{symbol:"¬",name:"NICHT",inputs:1}};
- let level=0,connections={},history=[],selectedOutput=null,won=false;
+ let level=0,roundOrder=rounds.map((_,i)=>i).sort(()=>Math.random()-.5),connections={},history=[],selectedOutput=null,won=false;
  const board=root.querySelector("#logicBoard"),nodes=root.querySelector("#logicNodes"),svg=root.querySelector("#logicSvg"),status=root.querySelector("#logicStatus"),next=root.querySelector("#logicNext");
- const current=()=>rounds[level],inputKey=(id,n)=>id+":in"+n;
+ const current=()=>rounds[roundOrder[level%rounds.length]],inputKey=(id,n)=>id+":in"+n;
  const allNodes=()=>[{id:"A",kind:"source",name:"Schalter A",symbol:"A"},{id:"B",kind:"source",name:"Schalter B",symbol:"B"},...current().gates.map(([id,type])=>({id,kind:"gate",type,name:gateInfo[type].name,symbol:gateInfo[type].symbol})),{id:"L",kind:"lamp",name:"Kontrolllampe",symbol:"💡"}];
  function port(id,kind,label){return '<button type="button" class="logic-port '+kind+'" data-node="'+id+'" data-port="'+kind+'" '+(kind==="input"?'data-input="'+label+'"':'')+' aria-label="'+(kind==="output"?"Ausgang ":"Eingang ")+id+'">'+(kind==="output"?"OUT":label)+'</button>';}
  function renderNodes(){
@@ -341,10 +342,10 @@ const schaltkreis=make("schaltkreis","Logik-Labor","Technik & Logik","💡","#25
  });
  root.querySelector("#logicUndo").onclick=()=>{if(!history.length)return;connections=history.pop();selectedOutput=null;won=false;next.disabled=true;root.querySelector("#logicHint").textContent="Letzte Änderung rückgängig gemacht.";refresh();};
  root.querySelector("#logicReset").onclick=reset;
- next.onclick=()=>{if(!won)return;level=(level+1)%rounds.length;load();};
+ next.onclick=()=>{if(!won)return;level++;if(level%rounds.length===0)roundOrder=rounds.map((_,i)=>i).sort(()=>Math.random()-.5);load();};
  function load(){
   won=false;connections={};history=[];selectedOutput=null;next.disabled=true;
-  root.querySelector("#logicLevel").textContent=(level+1)+" / "+rounds.length;
+  root.querySelector("#logicLevel").textContent="RUNDE "+(level+1);
   root.querySelector("#logicTitle").textContent=current().title;
   root.querySelector("#logicPrompt").textContent=current().prompt;
   root.querySelector("#logicTarget").innerHTML='<span>GEFORDERT</span>'+current().target.split("").map((v,i)=>'<b>'+v+'</b>').join("")+' <small>Reihenfolge: A/B = 00 · 01 · 10 · 11</small>';
