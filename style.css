@@ -289,3 +289,18 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .lp-controls input{width:100%;accent-color:#c49a52}
 .lp-stats span{border-color:#59492c;background:#1a1912;color:#a88b58}.lp-stats b{color:#f0d7a1}
 @media(max-width:520px){.wt-word{font-size:12px;padding:9px 6px;letter-spacing:.06em}.wt-screen{padding:9px}.lp-controls{grid-template-columns:1fr}.lock-face{width:160px;height:160px}}
+
+
+/* Fallout-like RobCo memory terminal */
+.wt-grid{display:grid;gap:2px;overflow-x:auto;padding:8px 0;color:#9acb83;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
+.wt-row{display:flex;align-items:center;min-width:max-content;white-space:pre}
+.wt-address{width:48px;flex:0 0 48px;color:#527b4c;font-size:10px;user-select:none}
+.wt-data{display:inline-flex;align-items:center;white-space:pre}
+.wt-char{display:inline-block;width:9px;text-align:center;color:#8fb77b}
+.wt-grid .wt-word,.wt-grid .wt-pair{display:inline-block;min-width:0;margin:0;padding:0 1px;border:0;border-radius:0;background:transparent;color:#c5f7a8;font:inherit;font-weight:900;letter-spacing:0;line-height:inherit;white-space:pre;box-shadow:none}
+.wt-grid .wt-word:hover:not(:disabled),.wt-grid .wt-pair:hover:not(:disabled){background:#355d35;color:#f0ffd9;outline:1px solid #9ed17e}
+.wt-grid .wt-pair{color:#e4d18c}
+.wt-grid .wt-word:disabled{opacity:.22;text-decoration:line-through;color:#78936b}
+.wt-grid .wt-pair:disabled{opacity:.2;color:#71866a}
+.wt-log{min-height:84px}
+@media(max-width:520px){.wt-grid{font-size:11px}.wt-char{width:8px}.wt-address{width:43px;flex-basis:43px}.wt-grid .wt-word,.wt-grid .wt-pair{font-size:11px}}
