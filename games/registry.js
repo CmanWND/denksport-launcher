@@ -153,16 +153,116 @@ const pairs=make("pairs","Paare finden","Gedächtnis","🃏","#3c3458","Finde al
  function flip(i){if(lock||deck[i].open||deck[i].done)return;deck[i].open=true;draw();if(first===null){first=i;return;}moves++;root.querySelector("#pairMoves").textContent=moves;if(deck[first].symbol===deck[i].symbol){deck[first].done=true;deck[i].done=true;found++;root.querySelector("#pairFound").textContent=found+" / 8";first=null;draw();if(found===8){status.textContent="Alle Paare gefunden! Neues Deck folgt …";finish(Math.max(100,900-moves*25));setTimeout(start,900);}}else{lock=true;const old=first;first=null;setTimeout(()=>{deck[old].open=false;deck[i].open=false;lock=false;draw();},750);}}
  root.querySelector("#pairStart").onclick=start;start();
 });
-const wordmix=make("wordmix","Wortsalat","Sprache","🔤","#493b55","Entwirre Buchstaben und finde das gesuchte Wort.",(root,{finish})=>{
- shell(root,"Wortsalat","Ordne die Buchstaben richtig. Fünf Wörter warten auf dich.",'<div class="scoreline">Wort <b id="wordRound">1 / 5</b> · Treffer <b id="wordScore">0</b></div><p class="word-clue" id="wordClue"></p><div class="word-scramble" id="wordScramble"></div><input class="answer-input" id="wordAnswer" autocomplete="off" placeholder="Deine Lösung"><p class="game-status" id="wordStatus">Viel Erfolg!</p><button class="primary" id="wordSubmit">Prüfen</button>');
- const bank=[{w:"PLANET",c:"Ein Himmelskörper, der um einen Stern kreist."},{w:"GIRAFFE",c:"Ein Tier mit sehr langem Hals."},{w:"KOMPASS",c:"Hilft dir, die Himmelsrichtungen zu finden."},{w:"BRUECKE",c:"Verbindet zwei Ufer oder Wege."},{w:"KAMERA",c:"Damit machst du Fotos."},{w:"SCHNECKE",c:"Ein langsames Tier mit Haus."},{w:"INSEL",c:"Land, das vollständig von Wasser umgeben ist."},{w:"GALAXIE",c:"Eine riesige Ansammlung von Sternen."},{w:"KAKTUS",c:"Eine Pflanze mit Stacheln."}];
- let chosen=[],index=0,score=0,ended=false;
- const scramble=w=>{let a=[...w];for(let n=0;n<10;n++){const i=Math.floor(Math.random()*a.length),j=Math.floor(Math.random()*a.length);[a[i],a[j]]=[a[j],a[i]];}if(a.join("")===w&&a.length>1)[a[0],a[1]]=[a[1],a[0]];return a.join(" · ");};
- function show(){const q=chosen[index];root.querySelector("#wordRound").textContent=(index+1)+" / 5";root.querySelector("#wordScore").textContent=score;root.querySelector("#wordClue").textContent=q.c;root.querySelector("#wordScramble").textContent=scramble(q.w);root.querySelector("#wordAnswer").value="";root.querySelector("#wordStatus").textContent="Welches Wort wird gesucht?";root.querySelector("#wordSubmit").textContent="Prüfen";root.querySelector("#wordSubmit").onclick=check;root.querySelector("#wordAnswer").focus();}
- function next(){index++;if(index>=5){ended=true;root.querySelector("#wordStatus").textContent="Runde abgeschlossen: "+score+" von 5 richtig. Neue Wörter folgen …";finish(score*120);setTimeout(()=>{chosen=bank.slice().sort(()=>Math.random()-.5).slice(0,5);index=0;score=0;ended=false;show();},900);return;}show();}
- function check(){if(ended)return;const q=chosen[index],answer=root.querySelector("#wordAnswer").value.toLocaleUpperCase("de-DE").replace(/Ä/g,"AE").replace(/Ö/g,"OE").replace(/Ü/g,"UE").replace(/ß/g,"SS").replace(/[^A-Z]/g,"");if(answer===q.w){score++;root.querySelector("#wordScore").textContent=score;root.querySelector("#wordStatus").textContent="Richtig!";}else root.querySelector("#wordStatus").textContent="Gesucht war: "+q.w;root.querySelector("#wordSubmit").textContent=index===4?"Auswerten":"Weiter";root.querySelector("#wordSubmit").onclick=next;}
- root.querySelector("#wordSubmit").onclick=check;root.querySelector("#wordAnswer").addEventListener("keydown",e=>{if(e.key==="Enter")check();});
- chosen=bank.sort(()=>Math.random()-.5).slice(0,5);show();
+const wordmix=make("wordmix","Wortsalat","Sprache","🔤","#493b55","Entwirre anspruchsvolle Begriffe mit immer längeren Buchstabenfolgen.",(root,{finish})=>{
+ const bank=[
+  {w:"MATRIX",c:"Ein mathematisches Ordnungsschema aus Zeilen und Spalten."},
+  {w:"KOMET",c:"Ein Himmelskörper, dessen Erscheinung sich in Sonnennähe stark verändert."},
+  {w:"QUARZ",c:"Ein weit verbreitetes Mineral mit kristalliner Struktur."},
+  {w:"ZYKLUS",c:"Eine Folge von Vorgängen, die wieder von vorn beginnt."},
+  {w:"PIXEL",c:"Kleinste adressierbare Einheit einer digitalen Rastergrafik."},
+  {w:"ARCHIV",c:"Ein geordnetes Gedächtnis für dauerhaft aufzubewahrende Unterlagen."},
+  {w:"KONVEKT",c:"Wärmeübertragung durch die Bewegung von Flüssigkeiten oder Gasen."},
+  {w:"PRISMA",c:"Ein Körper, der Licht abhängig von seiner Wellenlänge ablenken kann."},
+  {w:"IMPULS",c:"Ein kurzer Anstoß oder eine auslösende Wirkung."},
+  {w:"MOSAik".toUpperCase(),c:"Ein Bild oder Muster aus vielen einzelnen Teilen."},
+  {w:"SYNTAX",c:"Regeln, nach denen Zeichen und Wörter angeordnet werden."},
+  {w:"VOLUMEN",c:"Das Maß für den räumlichen Inhalt eines Körpers."},
+  {w:"KONTEXT",c:"Der Zusammenhang, in dem eine Aussage verstanden werden muss."},
+  {w:"DYNAMIK",c:"Die Lehre von Kräften und den dadurch verursachten Bewegungen."},
+  {w:"FREQUENZ",c:"Anzahl wiederkehrender Ereignisse innerhalb einer Zeiteinheit."},
+  {w:"KALIBER",c:"Ein Maß für die Größe oder Leistungsfähigkeit; auch eine Qualitätsstufe."},
+  {w:"KATALYSATOR",c:"Ein Stoff, der eine Reaktion beschleunigt, ohne dauerhaft verbraucht zu werden."},
+  {w:"ALGORITHMUS",c:"Eine eindeutige Schrittfolge zur Lösung einer Aufgabe."},
+  {w:"KOORDINATE",c:"Eine Zahlenangabe zur eindeutigen Bestimmung einer Position."},
+  {w:"PERIPHERIE",c:"Der äußere Bereich oder ergänzende Geräte eines Systems."},
+  {w:"KONVERGENZ",c:"Die Annäherung ursprünglich unterschiedlicher Entwicklungen."},
+  {w:"SYMMETRIE",c:"Eine Eigenschaft, bei der Teile nach einer bestimmten Abbildung übereinstimmen."},
+  {w:"PARADOXON",c:"Eine scheinbar widersprüchliche Aussage mit überraschendem Kern."},
+  {w:"RESILIENZ",c:"Die Fähigkeit, Belastungen zu bewältigen und sich davon zu erholen."},
+  {w:"ISOMORPHIE",c:"Eine strukturelle Übereinstimmung trotz unterschiedlicher Erscheinungsformen."},
+  {w:"METAPHER",c:"Ein sprachliches Bild, das Bedeutung durch Übertragung vermittelt."},
+  {w:"OZONSPHÄRE",c:"Ein Bereich der Atmosphäre mit erhöhter Konzentration eines bestimmten Gases."},
+  {w:"KRYPTOGRAFIE",c:"Verfahren zum Verschlüsseln und geschützten Übertragen von Informationen."},
+  {w:"THERMODYNAMIK",c:"Ein Teilgebiet der Physik rund um Wärme, Arbeit und Energie."},
+  {w:"PHÄNOMENOLOGIE",c:"Ein philosophischer Ansatz, der die Erscheinungen selbst untersucht."}
+ ];
+ const rounds=[6,7,8,8,9,10];
+ let chosen=[],index=0,score=0,attempts=0,solved=false,ended=false;
+ shell(root,"Wortsalat","Sechs Runden – die Begriffe werden länger und die Hinweise abstrakter. Du hast pro Wort höchstens drei Versuche.",'<div class="scoreline">Wort <b id="wordRound">1 / 6</b> · Treffer <b id="wordScore">0</b> · Versuche <b id="wordAttempts">3</b></div><p class="word-clue" id="wordClue"></p><div class="word-scramble" id="wordScramble"></div><input class="answer-input" id="wordAnswer" autocomplete="off" placeholder="Gesuchtes Wort eingeben"><p class="game-status" id="wordStatus">Entwirre die Buchstaben.</p><button class="primary" id="wordSubmit">Prüfen</button>');
+ const scramble=w=>{
+  let a=[...w],out=w;
+  for(let tries=0;tries<40&&(out===w||[...out].some((ch,j)=>ch===w[j]));tries++){
+   for(let n=a.length-1;n>0;n--){const j=Math.floor(Math.random()*(n+1));[a[n],a[j]]=[a[j],a[n]];}
+   out=a.join("");
+  }
+  return [...out].join(" · ");
+ };
+ function selectWords(){
+  const pool=bank.slice();
+  chosen=rounds.map(len=>{
+   const options=pool.filter(q=>q.w.length===len);
+   const pick=options.length?options[Math.floor(Math.random()*options.length)]:pool[Math.floor(Math.random()*pool.length)];
+   const at=pool.indexOf(pick);if(at>=0)pool.splice(at,1);
+   return pick;
+  });
+ }
+ function show(){
+  const q=chosen[index];attempts=0;solved=false;
+  root.querySelector("#wordRound").textContent=(index+1)+" / 6";
+  root.querySelector("#wordScore").textContent=score;
+  root.querySelector("#wordAttempts").textContent="3";
+  root.querySelector("#wordClue").textContent="Hinweis: "+q.c;
+  root.querySelector("#wordScramble").textContent=scramble(q.w);
+  root.querySelector("#wordAnswer").value="";
+  root.querySelector("#wordAnswer").disabled=false;
+  root.querySelector("#wordStatus").textContent="Welcher Begriff verbirgt sich dahinter?";
+  root.querySelector("#wordSubmit").textContent="Prüfen";
+  root.querySelector("#wordSubmit").onclick=check;
+  root.querySelector("#wordAnswer").focus();
+ }
+ function next(){
+  if(ended)return;
+  index++;
+  if(index>=6){
+   ended=true;
+   root.querySelector("#wordStatus").textContent="Runde abgeschlossen: "+score+" von 6 richtig.";
+   root.querySelector("#wordAnswer").disabled=true;
+   root.querySelector("#wordSubmit").disabled=true;
+   finish(score*150);
+   setTimeout(()=>{if(!root.isConnected)return;index=0;score=0;ended=false;selectWords();root.querySelector("#wordSubmit").disabled=false;show();},1100);
+   return;
+  }
+  show();
+ }
+ function check(){
+  if(ended||solved)return;
+  const q=chosen[index];
+  const answer=root.querySelector("#wordAnswer").value.toLocaleUpperCase("de-DE").replace(/Ä/g,"AE").replace(/Ö/g,"OE").replace(/Ü/g,"UE").replace(/ß/g,"SS").replace(/[^A-Z]/g,"");
+  if(answer===q.w){
+   solved=true;score++;
+   root.querySelector("#wordScore").textContent=score;
+   root.querySelector("#wordStatus").textContent="Richtig! Gut kombiniert.";
+   root.querySelector("#wordAnswer").disabled=true;
+   root.querySelector("#wordSubmit").textContent=index===5?"Auswerten":"Nächstes Wort";
+   root.querySelector("#wordSubmit").onclick=next;
+   return;
+  }
+  attempts++;
+  root.querySelector("#wordAttempts").textContent=String(3-attempts);
+  if(attempts>=3){
+   solved=true;
+   root.querySelector("#wordStatus").textContent="Keine Versuche mehr. Gesucht war: "+q.w;
+   root.querySelector("#wordAnswer").disabled=true;
+   root.querySelector("#wordSubmit").textContent=index===5?"Auswerten":"Weiter";
+   root.querySelector("#wordSubmit").onclick=next;
+  }else{
+   root.querySelector("#wordStatus").textContent="Noch nicht richtig – "+(3-attempts)+" Versuche übrig.";
+   root.querySelector("#wordAnswer").select();
+  }
+ }
+ root.querySelector("#wordSubmit").onclick=check;
+ root.querySelector("#wordAnswer").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(solved)next();else check();}});
+ selectWords();show();
 });
 const game2048=make("game2048","2048","Strategie","🔢","#34465a","Kombiniere gleiche Zahlen bis zur 2048.",(root,{finish})=>{
  shell(root,"2048","Schiebe die Zahlen. Gleiche Werte verschmelzen zu einer größeren Zahl.",'<div class="scoreline">Punkte <b id="g2048Score">0</b> · Bestwert <b id="g2048Best">0</b></div><div class="board2048" id="board2048"></div><div class="move-pad"><button data-dir="up">↑</button><div><button data-dir="left">←</button><button data-dir="down">↓</button><button data-dir="right">→</button></div></div><p class="game-status" id="g2048Status">Nutze Pfeiltasten oder die Richtungstasten.</p><button class="primary" id="g2048New">Neues Spiel</button>');
