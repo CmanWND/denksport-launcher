@@ -268,6 +268,7 @@ const schaltkreis=make("schaltkreis","Schaltkreis","Technik & Logik","💡","#25
    if(!item)return;
    const r=Math.floor(i/6),c=i%6;
    for(const d of portsFor(item)){
+    if(item.type==="switch"&&!item.closed)continue;
     const [dr,dc]=delta[d],nr=r+dr,nc=c+dc;
     if(nr<0||nr>=6||nc<0||nc>=6)continue;
     const j=nr*6+nc,other=cells[j];
