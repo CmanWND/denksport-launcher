@@ -177,6 +177,7 @@ const game2048=make("game2048","2048","Strategie","🔢","#34465a","Kombiniere g
  root.querySelectorAll("[data-dir]").forEach(b=>b.onclick=()=>move(b.dataset.dir));root.querySelector("#g2048New").onclick=start;
  const key=e=>{const d={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"}[e.key];if(d&&!ended){e.preventDefault();move(d);}};document.addEventListener("keydown",key);
  start();
+ return ()=>document.removeEventListener("keydown",key);
 });
 const quiz=make("quiz","Wissensquiz","Wissen","🧠","#24483f","Teste dein Allgemeinwissen in zehn Fragen.",(root,{finish})=>{
  shell(root,"Wissensquiz","Zehn Fragen aus Natur, Technik, Geschichte und Alltag.",'<div class="scoreline">Frage <b id="quizProgress">1 / 10</b> · Richtig <b id="quizScore">0</b></div><h3 class="quiz-question" id="quizQuestion"></h3><div class="quiz-options" id="quizOptions"></div><p class="game-status" id="quizStatus">Wähle eine Antwort.</p><button class="primary" id="quizNext" disabled>Weiter</button>');
