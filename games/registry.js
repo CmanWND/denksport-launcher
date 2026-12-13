@@ -15,11 +15,47 @@ const numbers=make("numbers","Zahlenfolge","Gedächtnis","🔢","#283f60","Merke
  function next(){round++;seq=Array.from({length:Math.min(3+round,9)},()=>Math.floor(Math.random()*10));ans=[];phase="show";show.textContent=seq.join("  ");st.textContent="Einprägen!";setTimeout(()=>{show.textContent="";phase="input";st.textContent="Jetzt eingeben.";},1400+seq.length*180);}
  root.querySelector("#go").onclick=()=>{round=0;next();};
 });
-const reaction=make("reaction","Reaktionstest","Reaktion","⚡","#493b2c","Tippe erst, wenn das Feld grün wird.",(root,{finish})=>{
- shell(root,"Reaktionstest","Warte auf Grün und tippe so schnell du kannst.",'<button class="reaction-box" id="box">Start drücken</button><p class="game-status" id="st">Bereit?</p><button class="primary" id="go">Start</button>');
- let phase="idle",timer=0,start=0,box=root.querySelector("#box"),st=root.querySelector("#st");
- root.querySelector("#go").onclick=()=>{clearTimeout(timer);phase="wait";box.className="reaction-box ready";box.textContent="Warte …";timer=setTimeout(()=>{phase="go";start=performance.now();box.className="reaction-box go";box.textContent="JETZT!";},1000+Math.random()*2500);};
- box.onclick=()=>{if(phase==="wait"){clearTimeout(timer);phase="idle";st.textContent="Zu früh!";box.textContent="Nochmal versuchen";box.className="reaction-box";}else if(phase==="go"){const ms=Math.round(performance.now()-start);phase="idle";box.className="reaction-box";box.textContent=ms+" ms";st.textContent="Deine Reaktionszeit: "+ms+" ms · Starte die nächste Runde.";finish(Math.max(1,1000-ms));}};
+const reaction=make("reaction","Reaktionstest","Reaktion","⚡","#493b2c","Miss deine Reaktionszeit in Millisekunden und erreiche einen möglichst hohen Rang.",(root,{finish})=>{
+ shell(root,"Reaktionstest","Warte auf das grüne Signal. Je schneller du reagierst, desto mehr Punkte und desto höher dein Rang.",'<div class="rx-record"><span>PERSÖNLICHER BESTWERT</span><b id="rxBest">– ms</b></div><button class="reaction-box" id="box">Start drücken</button><p class="game-status" id="st">Drücke Start und warte auf das Signal.</p><div class="rx-result" id="rxResult"><div class="rx-ms"><b id="rxMs">—</b><span>Millisekunden</span></div><div class="rx-rank" id="rxRank">Noch kein Rang</div><div class="rx-points"><b id="rxPoints">0</b><span>Punkte</span></div><p id="rxDetail">Dein Ergebnis erscheint hier.</p></div><div class="rx-ranking"><b>REAKTIONS-RANKING</b><div class="rx-rank-row"><span>⚡ Lichtgeschwindigkeit</span><strong>unter 150 ms · 1.000 P</strong></div><div class="rx-rank-row"><span>🥇 Ausnahme</span><strong>150–199 ms · 850 P</strong></div><div class="rx-rank-row"><span>🥈 Blitzschnell</span><strong>200–249 ms · 700 P</strong></div><div class="rx-rank-row"><span>🥉 Sehr gut</span><strong>250–299 ms · 550 P</strong></div><div class="rx-rank-row"><span>👍 Gut</span><strong>300–349 ms · 400 P</strong></div><div class="rx-rank-row"><span>🙂 Durchschnitt</span><strong>350–449 ms · 250 P</strong></div><div class="rx-rank-row"><span>🐢 Langsam</span><strong>ab 450 ms · 100 P</strong></div></div><button class="primary" id="go">Nächster Versuch</button>');
+ let phase="idle",timer=0,start=0,best=Number(localStorage.getItem("denkspiel_reaction_best")||0),lastPoints=0;
+ const box=root.querySelector("#box"),status=root.querySelector("#st"),go=root.querySelector("#go"),result=root.querySelector("#rxResult");
+ const ranks=[
+  {max:149,name:"⚡ Lichtgeschwindigkeit",points:1000,detail:"Außergewöhnlich schnell!"},
+  {max:199,name:"🥇 Ausnahme",points:850,detail:"Eine herausragende Reaktionszeit."},
+  {max:249,name:"🥈 Blitzschnell",points:700,detail:"Schneller als die meisten."},
+  {max:299,name:"🥉 Sehr gut",points:550,detail:"Eine starke Reaktion."},
+  {max:349,name:"👍 Gut",points:400,detail:"Gute Reaktionsfähigkeit."},
+  {max:449,name:"🙂 Durchschnitt",points:250,detail:"Solide – da geht noch mehr."},
+  {max:Infinity,name:"🐢 Langsam",points:100,detail:"Versuch es gleich noch einmal."}
+ ];
+ function begin(){
+  clearTimeout(timer);phase="wait";result.classList.remove("show");
+  box.className="reaction-box ready";box.textContent="Warte auf GRÜN …";
+  status.textContent="Nicht zu früh tippen!";
+  go.disabled=true;
+  timer=setTimeout(()=>{if(!root.isConnected)return;phase="go";start=performance.now();box.className="reaction-box go";box.textContent="JETZT TIPPEN!";status.textContent="JETZT!";},1200+Math.random()*3000);
+ }
+ function showResult(ms){
+  const rank=ranks.find(r=>ms<=r.max),newBest=!best||ms<best;
+  lastPoints=rank.points;
+  if(newBest){best=ms;localStorage.setItem("denkspiel_reaction_best",String(best));}
+  root.querySelector("#rxBest").textContent=best+" ms";
+  root.querySelector("#rxMs").textContent=ms;
+  root.querySelector("#rxRank").textContent=rank.name;
+  root.querySelector("#rxPoints").textContent=rank.points;
+  root.querySelector("#rxDetail").textContent=rank.detail+(newBest?" · Neuer persönlicher Bestwert!":" · Bestwert: "+best+" ms");
+  result.classList.add("show");
+  status.textContent="Ergebnis: "+ms+" ms · "+rank.name+" · "+rank.points+" Punkte.";
+  box.className="reaction-box";box.textContent=ms+" ms";
+  go.disabled=false;go.textContent="Nochmal testen";
+  finish(rank.points);
+ }
+ root.querySelector("#rxBest").textContent=best?best+" ms":"– ms";
+ go.onclick=begin;
+ box.onclick=()=>{
+  if(phase==="wait"){clearTimeout(timer);phase="idle";box.className="reaction-box";box.textContent="Zu früh!";status.textContent="Zu früh reagiert – starte einen neuen Versuch.";go.disabled=false;go.textContent="Erneut versuchen";}
+  else if(phase==="go"){const ms=Math.round(performance.now()-start);phase="idle";showResult(ms);}
+ };
 });
 const math=make("math","Kopfrechnen","Mathematik","➗","#24483f","45 Sekunden Kopfrechnen.",(root,{finish})=>{
  shell(root,"Kopfrechnen","Löse so viele Aufgaben wie möglich in 45 Sekunden.",'<div class="scoreline">Zeit <b id="time">45</b> · Punkte <b id="score">0</b></div><h2 id="q">Bereit?</h2><input class="answer-input" id="ans" type="number" inputmode="numeric" placeholder="Ergebnis"><p class="game-status" id="st"></p><button class="primary" id="go">Start</button>');
