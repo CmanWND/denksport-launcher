@@ -1,5 +1,5 @@
 import { supabase, isConfigured } from "./supabase.js";
-import { games } from "./games/registry.js?v=43";
+import { games } from "./games/registry.js?v=44";
 
 // Google-Login direkt verbinden. Dieses Modul wird wegen des Supabase-Imports
 // möglicherweise erst NACH DOMContentLoaded ausgeführt; daher keinen
