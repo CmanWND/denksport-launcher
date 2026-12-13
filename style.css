@@ -234,3 +234,21 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .logic-next:disabled{opacity:.42;filter:grayscale(.4);cursor:not-allowed}
 @media(max-width:850px){.logic-layout{grid-template-columns:1fr}.logic-aside{grid-template-columns:repeat(2,minmax(0,1fr))}.logic-key{grid-column:1/-1}}
 @media(max-width:560px){.logic-board{min-height:285px;padding:14px 8px}.logic-nodes{min-width:500px;gap:10px 14px}.logic-node{min-height:96px;padding:9px}.logic-aside{grid-template-columns:1fr}.logic-key{grid-column:auto}.logic-task{padding:14px}.logic-buttons button{font-size:11px;padding:9px 7px}}
+
+/* Stabilitätskorrektur v31: gruppierte Spiele und Logik-Labor */
+.game-group{min-width:0;margin:0 0 22px}
+.game-group-title{margin:0 0 11px;color:#a8bdd0;font-size:13px;font-weight:800;letter-spacing:.04em}
+.game-group-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.game-group-grid .game-card{width:100%;min-width:0}
+.logic-target{display:flex;align-items:center;flex-wrap:wrap}
+.logic-target>span{margin-right:5px}
+.logic-target small{flex-basis:100%;margin-top:5px}
+.logic-board{position:relative}
+.logic-wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.logic-nodes{position:relative}
+.logic-ports{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.logic-inputs,.logic-output{display:flex;gap:5px;align-items:center}
+.logic-inputs{flex-wrap:wrap}
+.logic-port-space{min-width:4px}
+@media(max-width:850px){.game-group-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.game-group-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.game-group-grid .game-card{padding:12px;min-height:155px}.game-group-grid .game-card p{font-size:11px}}
