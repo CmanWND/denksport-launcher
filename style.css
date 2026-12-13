@@ -537,3 +537,13 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 /* Terminal v51: verbrauchte Klammersequenzen und Duds lösen sich vollständig auf */
 .wt-grid .wt-word:disabled,.wt-grid .wt-pair:disabled{text-decoration:none;opacity:1}
 .wt-grid .wt-pair{cursor:pointer;white-space:pre;letter-spacing:0}
+
+
+/* Kopfrechnen: antippbares Ziffernfeld */
+.math-display{min-height:54px;display:flex;align-items:center;justify-content:center;margin:14px auto;padding:10px 16px;max-width:320px;border:1px solid var(--border,#344054);border-radius:14px;background:var(--panel,#151d2b);font-size:30px;font-weight:800;letter-spacing:2px;color:var(--text,#fff)}
+.math-keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;max-width:320px;margin:0 auto 14px}
+.math-keypad button{min-height:52px;border:1px solid var(--border,#344054);border-radius:12px;background:var(--panel,#202a3a);color:var(--text,#fff);font-size:21px;font-weight:750;touch-action:manipulation}
+.math-keypad button:active{transform:scale(.97);filter:brightness(1.2)}
+.math-keypad button.math-clear,.math-keypad button.math-back{font-size:18px;background:var(--panel-soft,#29364a)}
+.math-keypad button.math-enter{grid-column:1/-1;background:var(--accent,#526de5);color:white}
+.math-keypad button:disabled{opacity:.45}
