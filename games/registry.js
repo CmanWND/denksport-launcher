@@ -315,7 +315,8 @@ const schaltkreis=make("schaltkreis","Schaltkreis","Technik & Logik","💡","#25
   cells[i]={type:selected,rotation,closed:true,powered:false};draw();
  });
  root.querySelector("#circuitRotate").onclick=()=>{rotation=(rotation+1)%4;trayDraw();};
- root.querySelector("#circuitErase").onclick=()=>{erase=!erase;toggleSwitch=false;selected=null;trayDraw();};\n root.querySelector("#circuitSwitch").onclick=()=>{toggleSwitch=!toggleSwitch;erase=false;selected=null;trayDraw();};
+ root.querySelector("#circuitErase").onclick=()=>{erase=!erase;toggleSwitch=false;selected=null;trayDraw();};
+ root.querySelector("#circuitSwitch").onclick=()=>{toggleSwitch=!toggleSwitch;erase=false;selected=null;trayDraw();};
  root.querySelector("#circuitClear").onclick=()=>{cells=Array(36).fill(null);won=false;next.disabled=true;draw();};
  root.querySelector("#circuitReset").onclick=load;
  next.onclick=()=>{if(!won)return;if(level<rounds.length-1){level++;localStorage.setItem("denkspiel_circuit_level",String(level));load();}else{level=0;localStorage.setItem("denkspiel_circuit_level","0");status.textContent="Alle acht Werkstatt-Runden gemeistert!";load();}};
