@@ -462,3 +462,15 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .nl-feedback{margin:10px 0;padding:11px 12px;border:1px solid #35536b;border-radius:9px;background:#102438;color:#c0d5e4;font-size:12px;line-height:1.45}
 .nl-actions{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}.nl-actions button{min-width:0;padding:10px 7px;font-size:11px}.nl-next{width:100%;margin-top:9px}.nl-next:disabled{opacity:.4}
 @media(max-width:480px){.nl-head{padding:12px}.nl-lamp{align-items:stretch;flex-direction:column}.nl-lamp label{max-width:none;min-width:0}.nl-actions{grid-template-columns:1fr 1fr}.nl-actions #nlCheck{grid-column:1/-1}.nl-gate-inputs{gap:6px}.nl-gate-inputs select{font-size:11px;padding:8px}}
+
+/* Reaktionstest: Millisekunden-Ergebnis, Rang und Punkte */
+.rx-record{display:flex;justify-content:space-between;align-items:center;margin:10px 0;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:#ffffff08}
+.rx-record span{font-size:10px;letter-spacing:.08em;color:var(--muted);font-weight:800}.rx-record b{font-size:16px;font-variant-numeric:tabular-nums}
+.rx-result{display:none;margin:12px 0;padding:16px;border:1px solid #6c985d;border-radius:14px;background:linear-gradient(145deg,#193324,#14291f);text-align:center;color:#e8f7e9}
+.rx-result.show{display:block}.rx-ms b{display:block;font-size:clamp(42px,12vw,64px);line-height:1;font-weight:900;font-variant-numeric:tabular-nums}.rx-ms span{display:block;margin-top:5px;color:#a8c9ae;font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.rx-rank{margin:12px auto 8px;font-size:19px;font-weight:900}.rx-points{display:flex;align-items:baseline;justify-content:center;gap:7px}.rx-points b{font-size:28px;color:#ffe08a}.rx-points span{font-size:12px;color:#c6d6c6}.rx-result p{margin:8px 0 0;color:#b8cdbb;font-size:11px}
+.rx-ranking{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:12px;text-align:left;background:#ffffff05}
+.rx-ranking>b{display:block;margin-bottom:8px;font-size:11px;letter-spacing:.1em;color:var(--muted)}
+.rx-rank-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 2px;border-top:1px solid var(--line);font-size:11px}
+.rx-rank-row strong{text-align:right;font-size:10px;white-space:nowrap;color:var(--text)}
+@media(max-width:390px){.rx-rank-row{font-size:10px}.rx-rank-row strong{font-size:9px}}
