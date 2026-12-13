@@ -359,4 +359,71 @@ const schaltkreis=make("schaltkreis","Logik-Labor","Technik & Logik","💡","#25
  load();
 });
 
-export const games=[simon,numbers,reaction,math,pattern,sliding,sudoku,crossword,pairs,wordmix,game2048,quiz,mastermind,schaltkreis];
+
+const terminalHacking=make("terminalHacking","Ödland-Terminal","Abenteuer","▣","#28533d","Knacke zufällig generierte Sicherheitsterminals im Retro-Computerstil.",(root,{finish})=>{
+ shell(root,"Ödland-Terminal","Zugriff auf das RobCo-Sicherheitssystem. Finde das Passwort anhand der Zeichenübereinstimmung. Jede gelöste Ebene öffnet ein neues Terminal – ohne Rundenlimit.",'<div class="wasteland-terminal"><div class="wt-top"><span>ROBCO INDUSTRIES (TM)</span><span id="wtRound">TERMINAL 01</span></div><div class="wt-screen"><div class="wt-banner">WELCOME TO ROBCO INDUSTRIES (TM) TERMLINK</div><div class="wt-meta">PASSWORT-SICHERHEITSPROTOKOLL · LEVEL <b id="wtLevel">1</b></div><div class="wt-log" id="wtLog" aria-live="polite"></div><div class="wt-words" id="wtWords"></div><div class="wt-feedback" id="wtFeedback">Wähle ein Passwort.</div></div><div class="wt-stats"><span>VERSUCHE <b id="wtTries">4</b></span><span>GEKNACKT <b id="wtSolved">0</b></span><span>PUNKTE <b id="wtScore">0</b></span></div><div class="wt-actions"><button class="secondary" id="wtStop">Sitzung beenden</button><button class="primary" id="wtNext" disabled>Nächstes Terminal →</button></div></div>');
+ const bank=["ATOM","BUNKER","GECKO","RADIO","LASER","POWER","VAULT","WATER","STEEL","NIGHT","ROBOT","MUTANT","SHELTER","WASTELAND","RADIATION","CARAVAN","CAPITAL","BROTHER","OUTPOST","REACTOR","TUNNEL","PLASMA","CRATER","HUNTER","SURVIVE","SECURITY","TERMINAL","OVERSEER","WANDERER","SCAVENGER","PROTECTOR","COMPUTER","ENCLAVE","CITADEL","MACHINE","DANGER","SUPPLIES","MISSION","EXPLORE","FREEDOM","ARMOR","ENERGY","CIRCUIT","CONTROL","SENTRY","BARRACKS","COMMAND","ARCHIVE","GENERATOR","ACCESS"];
+ let round=0,score=0,solved=0,tries=4,secret="",ended=false,waiting=false,words=[];
+ const log=root.querySelector("#wtLog"),list=root.querySelector("#wtWords"),feedback=root.querySelector("#wtFeedback"),next=root.querySelector("#wtNext");
+ const pick=(a)=>a[Math.floor(Math.random()*a.length)];
+ const likeness=(a,b)=>[...a].filter((c,i)=>c===b[i]).length;
+ function finishSession(message){if(ended)return;ended=true;next.disabled=true;list.querySelectorAll("button").forEach(b=>b.disabled=true);feedback.textContent=message+" · Sitzung abgeschlossen. Gesamt: "+solved+" Terminals, "+score+" Punkte.";root.querySelector("#wtStop").disabled=true;finish(score);}
+ function newTerminal(){
+  round++;tries=4;waiting=false;next.disabled=true;
+  const length=Math.min(4+Math.floor((round+1)/2),10);
+  let pool=bank.filter(w=>w.length===length);
+  if(pool.length<8)pool=bank.filter(w=>w.length>=Math.max(4,length-1)&&w.length<=length+1);
+  words=[];while(words.length<8){const w=pick(pool);if(!words.includes(w))words.push(w);}
+  secret=pick(words);root.querySelector("#wtRound").textContent="TERMINAL "+String(round).padStart(2,"0");root.querySelector("#wtLevel").textContent=Math.ceil(round/2);root.querySelector("#wtTries").textContent=tries;
+  log.innerHTML='<div>ROBCO INDUSTRIES (TM) TERMLINK PROTOCOL</div><div>PASSWORTLÄNGE: '+secret.length+' ZEICHEN</div><div>VERSUCHE VERBLEIBEND: 4</div><div>BITTE PASSWORT EINGEBEN:</div>';
+  list.innerHTML=words.map((w,i)=>'<button type="button" class="wt-word" data-word="'+w+'"><span>'+(i+1).toString().padStart(2,"0")+'</span>'+w+'</button>').join("");
+  list.querySelectorAll("button").forEach(b=>b.onclick=()=>guess(b.dataset.word));
+  feedback.textContent="Wähle eines der "+words.length+" Passwörter.";
+ }
+ function guess(word){
+  if(ended||waiting||tries<=0)return;
+  const match=likeness(word,secret);tries--;root.querySelector("#wtTries").textContent=tries;
+  const line=document.createElement("div");line.className="wt-line";line.textContent="> "+word+"  // LIKENESS: "+match;log.appendChild(line);
+  list.querySelectorAll("button").forEach(b=>{if(b.dataset.word===word)b.disabled=true;});
+  if(word===secret){solved++;const earned=180+round*35+tries*45;score+=earned;root.querySelector("#wtSolved").textContent=solved;root.querySelector("#wtScore").textContent=score;feedback.textContent="ZUGRIFF GEWÄHRT · +"+earned+" PUNKTE";waiting=true;next.disabled=false;log.insertAdjacentHTML("beforeend","<div class='wt-success'>> PASSWORD ACCEPTED. WELCOME BACK.</div>");}
+  else if(tries===0){log.insertAdjacentHTML("beforeend","<div class='wt-fail'>> TERMINAL LOCKOUT. PASSWORT: "+secret+"</div>");finishSession("Sicherheitsalarm! Passwort nicht gefunden");}
+  else feedback.textContent=match+" Zeichen an der richtigen Position. Noch "+tries+" Versuche.";
+ }
+ next.onclick=()=>{if(waiting&&!ended)newTerminal();};
+ root.querySelector("#wtStop").onclick=()=>finishSession("Verbindung manuell getrennt");
+ newTerminal();
+});
+
+const lockpicking=make("lockpicking","Ödland-Schlossknacker","Abenteuer","⚿","#66502d","Finde den empfindlichen Punkt des Schlosses und dosiere die Spannung – mit immer anspruchsvolleren Schlössern.",(root,{finish})=>{
+ shell(root,"Ödland-Schlossknacker","Ein Dietrich, ein Spannwerkzeug und ein widerspenstiges Schloss. Taste dich an den richtigen Winkel und die passende Spannung heran. Nach jedem geöffneten Schloss wartet das nächste – ohne Rundenlimit.",'<div class="lock-game"><div class="lock-top"><span>WASTELAND SECURITY</span><span id="lpRound">SCHLOSS 01</span></div><div class="lock-visual"><div class="lock-face" id="lpFace"><div class="lock-keyway"><div class="lock-pick" id="lpPick"></div><div class="lock-core" id="lpCore"></div></div><div class="lock-rivet one"></div><div class="lock-rivet two"></div><div class="lock-rivet three"></div><div class="lock-rivet four"></div></div><div class="lock-readout"><span>WIDERSTAND</span><b id="lpResistance">UNBEKANNT</b><small id="lpHint">Setze den Dietrich an.</small></div></div><div class="lp-controls"><label>Dietrich-Winkel <b id="lpAngleValue">0°</b><input id="lpAngle" type="range" min="-90" max="90" value="0"></label><label>Spannung <b id="lpTensionValue">50%</b><input id="lpTension" type="range" min="0" max="100" value="50"></label></div><div class="lp-stats"><span>DIETRICHE <b id="lpPicks">3</b></span><span>GEÖFFNET <b id="lpSolved">0</b></span><span>PUNKTE <b id="lpScore">0</b></span></div><p class="game-status" id="lpStatus">Verändere Winkel und Spannung, dann teste den Drehversuch.</p><div class="lp-actions"><button class="secondary" id="lpStop">Aufgeben & Punkte sichern</button><button class="primary" id="lpTry">Drehversuch</button><button class="primary" id="lpNext" disabled>Nächstes Schloss →</button></div></div>');
+ let round=0,score=0,solved=0,picks=3,targetAngle=0,targetTension=0,angleTolerance=14,tensionTolerance=18,open=false,ended=false;
+ const angle=root.querySelector("#lpAngle"),tension=root.querySelector("#lpTension"),pick=root.querySelector("#lpPick"),face=root.querySelector("#lpFace"),status=root.querySelector("#lpStatus"),next=root.querySelector("#lpNext"),tryBtn=root.querySelector("#lpTry");
+ function finishSession(msg){if(ended)return;ended=true;tryBtn.disabled=true;next.disabled=true;root.querySelector("#lpStop").disabled=true;status.textContent=msg+" · "+solved+" Schlösser geöffnet · "+score+" Punkte gesichert.";finish(score);}
+ function updateTools(){root.querySelector("#lpAngleValue").textContent=angle.value+"°";root.querySelector("#lpTensionValue").textContent=tension.value+"%";pick.style.transform="rotate("+angle.value+"deg)";pick.style.opacity=String(.45+Number(tension.value)/180);}
+ angle.oninput=updateTools;tension.oninput=updateTools;
+ function newLock(){
+  round++;picks=3;open=false;angle.value=0;tension.value=50;targetAngle=Math.round(Math.random()*120-60);targetTension=Math.round(25+Math.random()*50);
+  angleTolerance=Math.max(5,14-Math.floor((round-1)/2));tensionTolerance=Math.max(7,18-Math.floor((round-1)/2));
+  root.querySelector("#lpRound").textContent="SCHLOSS "+String(round).padStart(2,"0");root.querySelector("#lpPicks").textContent=picks;root.querySelector("#lpResistance").textContent="UNBEKANNT";root.querySelector("#lpHint").textContent="Finde den richtigen Winkel.";root.querySelector("#lpSolved").textContent=solved;root.querySelector("#lpScore").textContent=score;
+  face.classList.remove("unlocked","jammed");tryBtn.disabled=false;next.disabled=true;updateTools();status.textContent="Neues Schloss. Du hast drei Dietriche.";
+ }
+ tryBtn.onclick=()=>{
+  if(ended||open)return;
+  const da=Number(angle.value)-targetAngle,dt=Number(tension.value)-targetTension;
+  const angleOK=Math.abs(da)<=angleTolerance,tensionOK=Math.abs(dt)<=tensionTolerance;
+  if(angleOK&&tensionOK){
+   open=true;solved++;const earned=220+round*30+(picks-1)*90;score+=earned;face.classList.add("unlocked");root.querySelector("#lpResistance").textContent="FREI";root.querySelector("#lpHint").textContent="Mechanismus eingerastet.";root.querySelector("#lpSolved").textContent=solved;root.querySelector("#lpScore").textContent=score;status.textContent="KLICK! Schloss geöffnet · +"+earned+" Punkte.";tryBtn.disabled=true;next.disabled=false;return;
+  }
+  picks--;root.querySelector("#lpPicks").textContent=picks;face.classList.add("jammed");setTimeout(()=>face.classList.remove("jammed"),260);
+  const aHint=angleOK?"Winkel passt":da<0?"Dietrich etwas weiter nach rechts":"Dietrich etwas weiter nach links";
+  const tHint=tensionOK?"Spannung passt":dt<0?"Mehr Spannung geben":"Spannung verringern";
+  root.querySelector("#lpResistance").textContent=Math.abs(da)>angleTolerance*2?"STARKER WIDERSTAND":"LEICHTER WIDERSTAND";root.querySelector("#lpHint").textContent=aHint+" · "+tHint;
+  if(picks<=0){status.textContent="KRRK! Der Dietrich ist abgebrochen.";finishSession("Dietrichvorrat erschöpft");}
+  else status.textContent=aHint+". "+tHint+". Noch "+picks+" Dietrich(e).";
+ };
+ next.onclick=()=>{if(open&&!ended)newLock();};
+ root.querySelector("#lpStop").onclick=()=>finishSession("Du hast die Tresorarbeit beendet");
+ newLock();
+});
+
+export const games=[simon,numbers,reaction,math,pattern,sliding,sudoku,crossword,pairs,wordmix,game2048,quiz,mastermind,schaltkreis,terminalHacking,lockpicking];
