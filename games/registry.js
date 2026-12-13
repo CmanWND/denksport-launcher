@@ -549,13 +549,13 @@ const schaltkreis=make("schaltkreis","Zahlenlogik","Logik & Rätsel","🔢","#25
   board.style.gridTemplateColumns="repeat(4,minmax(0,1fr) 17px) minmax(0,1fr)";
   board.style.gridTemplateRows="repeat(4,minmax(0,1fr) 17px) minmax(0,1fr)";
   for(let r=0;r<N*2-1;r++)for(let c=0;c<N*2-1;c++){
-   const el=document.createElement("div");el.style.gridRow=String(r+1);el.style.gridColumn=String(c+1);
+   let el=document.createElement("div");el.style.gridRow=String(r+1);el.style.gridColumn=String(c+1);
    if(r%2===0&&c%2===0){
     const rr=r/2,cc=c/2,b=document.createElement("button"),value=puzzle[rr][cc];
     b.type="button";b.className="fl-cell"+(solution[rr][cc]&&givens[rr][cc]?" given":"")+(selected&&selected[0]===rr&&selected[1]===cc?" selected":"");
     if(givens[rr][cc])b.classList.add("given");
     b.textContent=value||"";b.disabled=ended||!!givens[rr][cc];b.setAttribute("aria-label","Zeile "+(rr+1)+", Spalte "+(cc+1)+", "+(value||"leer"));
-    b.onclick=()=>{selected=[rr,cc];draw();};el.replaceWith(b);
+    b.onclick=()=>{selected=[rr,cc];draw();};el=b;
    }else if(r%2===0&&c%2===1){
     const sign=h[r/2][(c-1)/2];el.className="fl-sign";el.textContent=sign===1?"<":sign===-1?">":"";
    }else if(r%2===1&&c%2===0){
