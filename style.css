@@ -532,3 +532,8 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .bp-drag-ghost i.filled{background:#a4cf7f}
 #bpCancel{display:block;margin:10px auto}
 @media(max-width:480px){.bp-board{width:min(100%,calc(100vw - 56px));gap:3px;padding:5px}.bp-pieces{gap:6px;min-height:94px}.bp-piece{min-height:90px}.bp-mini{gap:2px}}
+
+
+/* Terminal v51: verbrauchte Klammersequenzen und Duds lösen sich vollständig auf */
+.wt-grid .wt-word:disabled,.wt-grid .wt-pair:disabled{text-decoration:none;opacity:1}
+.wt-grid .wt-pair{cursor:pointer;white-space:pre;letter-spacing:0}
