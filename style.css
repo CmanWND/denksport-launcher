@@ -547,3 +547,8 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .math-keypad button.math-clear,.math-keypad button.math-back{font-size:18px;background:var(--panel-soft,#29364a)}
 .math-keypad button.math-enter{grid-column:1/-1;background:var(--accent,#526de5);color:white}
 .math-keypad button:disabled{opacity:.45}
+
+/* Sudoku: vom Spieler gesetzte Zahlen optisch unterscheiden */
+.sudoku-cell.user-entry{background:#293d55;color:#9fe0c0}
+.sudoku-cell.user-entry.selected{background:#655db2;color:#fff}
+.sudoku-numbers .sudoku-clear{font-size:20px;font-weight:800}
