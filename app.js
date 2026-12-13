@@ -135,7 +135,12 @@ async function setupCloud(){
  }
  const callbackError=params.get("error_description")||params.get("error");
  if(callbackError)cloudStatus("Supabase meldet: "+callbackError);
- $("#cloudGoogle").onclick=async()=>{\n  cloudStatus("Weiterleitung zu Google …");\n  const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});\n  if(error)cloudStatus("Google-Anmeldung fehlgeschlagen: "+error.message);\n };\n $("#cloudLogin").onclick=async()=>{
+ $("#cloudGoogle").onclick=async()=>{
+  cloudStatus("Weiterleitung zu Google …");
+  const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});
+  if(error)cloudStatus("Google-Anmeldung fehlgeschlagen: "+error.message);
+ };
+ $("#cloudLogin").onclick=async()=>{
   const {data,error}=await supabase.auth.signInWithPassword({email:$("#cloudEmail").value.trim(),password:$("#cloudPassword").value});
   if(error){cloudStatus(error.message);return;}
   await activateCloudSession(data.user);
