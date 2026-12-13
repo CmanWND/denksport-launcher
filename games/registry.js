@@ -1,7 +1,7 @@
 const make=(id,title,category,icon,tint,description,run)=>({id,title,category,icon,tint,description,mount:run});
 const shell=(root,title,desc,html)=>{root.innerHTML='<div class="game-shell"><div class="eyebrow">DENKSPIEL</div><h2>'+title+'</h2><p class="game-desc">'+desc+'</p>'+html+'</div>';};
-const simon=make("simon","Memory","Gedächtnis","🎨","#49354d","Merke dir die Farbfolge.",(root,{finish,sound})=>{
- shell(root,"Memory","Wiederhole die Farbfolge.",'<div class="scoreline">Runde <b id="lv">0</b></div><div class="simon-grid"><button class="simon-pad red" data-i="0"></button><button class="simon-pad green" data-i="1"></button><button class="simon-pad blue" data-i="2"></button><button class="simon-pad yellow" data-i="3"></button></div><p class="game-status" id="st">Drücke Start.</p><button class="primary" id="go">Start</button>');
+const simon=make("simon","Farbfolge","Gedächtnis","🎨","#49354d","Merke dir die Farbfolge.",(root,{finish,sound})=>{
+ shell(root,"Farbfolge","Wiederhole die Farbfolge.",'<div class="scoreline">Runde <b id="lv">0</b></div><div class="simon-grid"><button class="simon-pad red" data-i="0"></button><button class="simon-pad green" data-i="1"></button><button class="simon-pad blue" data-i="2"></button><button class="simon-pad yellow" data-i="3"></button></div><p class="game-status" id="st">Drücke Start.</p><button class="primary" id="go">Start</button>');
  let seq=[],pos=0,level=0,lock=true,pads=[...root.querySelectorAll(".simon-pad")],st=root.querySelector("#st");
  const flash=i=>{pads[i].classList.add("active");setTimeout(()=>pads[i].classList.remove("active"),300);if(sound())try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=260+i*90;o.start();o.stop(a.currentTime+.12);o.onended=()=>a.close();}catch(e){}};
  const next=()=>{level++;root.querySelector("#lv").textContent=level;seq.push(Math.floor(Math.random()*4));lock=true;seq.forEach((v,n)=>setTimeout(()=>flash(v),450+n*600));setTimeout(()=>{pos=0;lock=false;st.textContent="Du bist dran!";},450+seq.length*600);};
@@ -66,15 +66,44 @@ const math=make("math","Kopfrechnen","Mathematik","➗","#24483f","45 Sekunden K
  pad.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!active)return;if(b.dataset.digit!==undefined){if(answer.length<5)answer+=b.dataset.digit;showAnswer();}else if(b.dataset.action==="clear"){answer="";showAnswer();}else if(b.dataset.action==="back"){answer=answer.slice(0,-1);showAnswer();}else if(b.dataset.action==="submit")submit();});
  root.querySelector("#go").onclick=()=>{clearInterval(timer);active=true;pad.querySelectorAll("button").forEach(b=>b.disabled=false);left=45;score=0;root.querySelector("#time").textContent=45;root.querySelector("#score").textContent=0;st.textContent="Tippe dein Ergebnis ein.";ask();timer=setInterval(()=>{left--;root.querySelector("#time").textContent=left;if(left<=0){clearInterval(timer);active=false;pad.querySelectorAll("button").forEach(b=>b.disabled=true);q.textContent=score+" Punkte · Neue Runde startet …";finish(score*10);setTimeout(()=>root.querySelector("#go").click(),900);}},1000);};
 });
-const pattern=make("pattern","Muster merken","Gedächtnis","🟪","#3d3158","Merke dir die leuchtenden Felder.",(root,{finish})=>{
- shell(root,"Muster merken","Wiederhole die aufleuchtenden Felder.",'<div class="pattern-grid">'+Array.from({length:9},(_,i)=>'<button class="pattern-cell" data-i="'+i+'"></button>').join("")+'</div><p class="game-status" id="st">Drücke Start.</p><button class="primary" id="go">Start</button>');
- let seq=[],pos=0,round=0,phase="idle",cells=[...root.querySelectorAll(".pattern-cell")],st=root.querySelector("#st");
- const light=i=>{cells[i].classList.add("lit");setTimeout(()=>cells[i].classList.remove("lit"),350);};
- const next=()=>{round++;seq.push(Math.floor(Math.random()*9));phase="show";seq.forEach((v,n)=>setTimeout(()=>light(v),400+n*500));setTimeout(()=>{phase="input";pos=0;st.textContent="Jetzt du!";},400+seq.length*500);};
- root.querySelector("#go").onclick=()=>{seq=[];round=0;next();};
- cells.forEach(c=>c.onclick=()=>{if(phase!=="input")return;const i=Number(c.dataset.i);if(seq[pos]!==i){phase="wait";st.textContent="Vorbei – Runde "+round+" · Neue Runde startet …";finish(round*50);setTimeout(()=>{seq=[];round=0;next();},900);}else if(++pos===seq.length){phase="wait";st.textContent="Richtig!";setTimeout(next,600);}});
-});
-const sliding=make("sliding","Schiebepuzzle","Logik & Rätsel","🧩","#34465a","Sortiere die Zahlen von 1 bis 8.",(root,{finish})=>{
+const pattern=make("pattern","Muster merken","Gedächtnis","🟪","#3d3158","Präge dir ein Feldmuster ein und bilde es anschließend nach.",(root,{finish})=>{
+ const size=5,total=25;
+ shell(root,"Muster merken","Präge dir das komplette Muster auf dem 5×5-Feld ein. Sobald es ausgeblendet wird, tippe alle zuvor markierten Felder an.",'<div class="scoreline">Runde <b id="patternRound">0</b> · Musterfelder <b id="patternCount">0</b></div><div class="pattern-board" id="patternBoard" aria-label="Musterfeld"></div><p class="game-status" id="patternStatus">Drücke Start, um das Muster zu sehen.</p><div class="pattern-actions"><button class="secondary" id="patternReset" disabled>Auswahl zurücksetzen</button><button class="primary" id="patternStart">Start</button></div>');
+ const board=root.querySelector("#patternBoard"),status=root.querySelector("#patternStatus"),roundEl=root.querySelector("#patternRound"),countEl=root.querySelector("#patternCount"),start=root.querySelector("#patternStart"),reset=root.querySelector("#patternReset");
+ let target=new Set(),chosen=new Set(),round=0,phase="idle";
+ function draw(){
+  board.innerHTML="";
+  for(let i=0;i<total;i++){
+   const b=document.createElement("button");b.type="button";b.className="pattern-cell";b.dataset.i=String(i);
+   if(phase==="show"&&target.has(i))b.classList.add("lit");
+   if(phase==="input"&&chosen.has(i))b.classList.add("chosen");
+   if(phase==="result"&&target.has(i))b.classList.add("lit");
+   if(phase==="result"&&chosen.has(i)&&!target.has(i))b.classList.add("wrong");
+   b.disabled=phase!=="input";b.setAttribute("aria-label","Feld "+(i+1));b.addEventListener("click",()=>toggle(i));board.appendChild(b);
+  }
+ }
+ function toggle(i){
+  if(phase!=="input")return;
+  if(chosen.has(i))chosen.delete(i);else chosen.add(i);
+  draw();status.textContent=chosen.size+" von "+target.size+" Feldern ausgewählt.";
+  if(chosen.size===target.size)check();
+ }
+ function check(){
+  phase="result";draw();
+  const correct=chosen.size===target.size&&[...target].every(i=>chosen.has(i));
+  if(correct){const points=round*60;status.textContent="Exakt getroffen! +"+points+" Punkte. Nächstes Muster kommt gleich.";finish(points);start.disabled=true;reset.disabled=true;setTimeout(()=>{if(!root.isConnected)return;start.disabled=false;next();},1000);}
+  else{const missed=[...target].filter(i=>!chosen.has(i)).length,extra=[...chosen].filter(i=>!target.has(i)).length;status.textContent="Noch nicht richtig: "+missed+" fehlen, "+extra+" sind zu viel. Sieh dir die Lösung an und starte eine neue Runde.";start.textContent="Nächste Runde";start.disabled=false;reset.disabled=true;}
+ }
+ function next(){
+  round++;roundEl.textContent=round;const amount=Math.min(4+Math.floor((round-1)*1.5),15);
+  target=new Set();while(target.size<amount)target.add(Math.floor(Math.random()*total));
+  chosen=new Set();phase="show";countEl.textContent=amount;start.disabled=true;start.textContent="Muster wird gezeigt …";reset.disabled=true;draw();status.textContent="Einprägen! Das Muster verschwindet in 2,5 Sekunden.";
+  setTimeout(()=>{if(!root.isConnected||phase!=="show")return;phase="input";draw();status.textContent="Jetzt nachbauen: Tippe genau die "+amount+" Felder an.";start.textContent="Muster prüfen";start.disabled=false;reset.disabled=false;},2500);
+ }
+ start.addEventListener("click",()=>{if(phase==="idle"){next();return;}if(phase==="input"){if(chosen.size!==target.size){status.textContent="Wähle noch "+(target.size-chosen.size)+" Feld(er) aus.";return;}check();return;}if(phase==="result")next();});
+ reset.addEventListener("click",()=>{if(phase!=="input")return;chosen.clear();draw();status.textContent="Auswahl zurückgesetzt. Baue das Muster erneut nach.";});
+ draw();
+});const sliding=make("sliding","Schiebepuzzle","Logik & Rätsel","🧩","#34465a","Sortiere die Zahlen von 1 bis 8.",(root,{finish})=>{
  shell(root,"Schiebepuzzle","Verschiebe die Zahlen in die richtige Reihenfolge.",'<div class="scoreline">Züge <b id="moves">0</b></div><div class="slide-grid" id="board"></div><p class="game-status" id="st">Los geht’s!</p><button class="primary" id="go">Neues Puzzle</button>');
  let arr=[],moves=0,board=root.querySelector("#board"),st=root.querySelector("#st");
  const near=i=>[i-3,i+3,i%3?i-1:-1,i%3<2?i+1:-1].filter(n=>n>=0&&n<9);
@@ -299,8 +328,8 @@ const crossword=make("crossword","Kreuzworträtsel","Sprache","📝","#493b55","
  };
  start();
 });
-const pairs=make("pairs","Paare finden","Gedächtnis","🃏","#3c3458","Finde alle zusammengehörenden Kartenpaare.",(root,{finish})=>{
- shell(root,"Paare finden","Decke immer zwei Karten auf und finde alle acht Paare.",'<div class="scoreline">Züge <b id="pairMoves">0</b> · Paare <b id="pairFound">0 / 8</b></div><div class="pair-grid" id="pairGrid"></div><p class="game-status" id="pairStatus">Finde die passenden Paare.</p><button class="primary" id="pairStart">Neu mischen</button>');
+const pairs=make("pairs","Memory","Gedächtnis","🃏","#3c3458","Finde alle zusammengehörenden Kartenpaare.",(root,{finish})=>{
+ shell(root,"Memory","Decke immer zwei Karten auf und finde alle acht Paare.",'<div class="scoreline">Züge <b id="pairMoves">0</b> · Paare <b id="pairFound">0 / 8</b></div><div class="pair-grid" id="pairGrid"></div><p class="game-status" id="pairStatus">Finde die passenden Paare.</p><button class="primary" id="pairStart">Neu mischen</button>');
  const symbols=["🍋","🚀","🐙","🎸","🌻","🍕","🦊","⚽"];
  let deck=[],first=null,lock=false,moves=0,found=0;
  const board=root.querySelector("#pairGrid"),status=root.querySelector("#pairStatus");
@@ -554,102 +583,53 @@ const mastermind=make("mastermind","Codeknacker","Logik & Rätsel","🔐","#4b3b
 });
 
 
-const schaltkreis=make("schaltkreis","Zahlenlogik","Logik & Rätsel","🔢","#254d58","Löse Futoshiki-Zahlenrätsel mit logischen Schlussfolgerungen.",(root,{finish})=>{
- shell(root,"Zahlenlogik","Fülle das 5×5-Raster mit den Zahlen 1 bis 5. Jede Zahl darf pro Zeile und Spalte nur einmal vorkommen. Die Zeichen zwischen den Feldern zeigen, welche Zahl größer oder kleiner sein muss.",'<div class="fl-top"><label>Schwierigkeit <select id="flDifficulty"><option value="easy">Leicht</option><option value="normal" selected>Normal</option><option value="hard">Schwer</option></select></label><button class="secondary" id="flNew">Neues Rätsel</button></div><div class="fl-progress"><span>FELDER AUSGEFÜLLT</span><b id="flProgress">0 / 25</b></div><div class="fl-board-wrap"><div class="fl-board" id="flBoard" role="group" aria-label="Futoshiki Zahlenrätsel"></div></div><div class="fl-keypad" id="flKeys"><button type="button" data-num="1">1</button><button type="button" data-num="2">2</button><button type="button" data-num="3">3</button><button type="button" data-num="4">4</button><button type="button" data-num="5">5</button><button type="button" data-clear="1" class="fl-clear">⌫</button></div><p class="game-status fl-status" id="flStatus">Wähle ein leeres Feld und tippe eine Zahl.</p><div class="fl-actions"><button class="secondary" id="flHint">Hinweis</button><button class="primary" id="flCheck">Lösung prüfen</button></div><div class="fl-result" id="flResult" hidden></div>');
- const N=5,all=[1,2,3,4,5],board=root.querySelector("#flBoard"),status=root.querySelector("#flStatus"),keys=root.querySelector("#flKeys");
- const difficulty={easy:{givens:14,points:250},normal:{givens:10,points:450},hard:{givens:7,points:700}};
- const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
- function makeSolution(){
-  const rows=shuffle(all),cols=shuffle(all),nums=shuffle(all);
-  return rows.map(r=>cols.map(c=>nums[(r+c)%N]));
+const schaltkreis=make("schaltkreis","Zahlenlogik","Logik & Rätsel","🔢","#254d58","Fülle das Zahlenquadrat ohne Wiederholungen.",(root,{finish})=>{
+ shell(root,"Zahlenlogik","Fülle das 5×5-Raster mit den Zahlen 1 bis 5. In jeder Zeile und Spalte darf jede Zahl genau einmal vorkommen. Tippe ein leeres Feld und anschließend die gewünschte Zahl.",'<div class="fl-top"><label>Schwierigkeit <select id="flDifficulty"><option value="easy">Leicht</option><option value="normal" selected>Normal</option><option value="hard">Schwer</option></select></label><button class="secondary" id="flNew">Neues Rätsel</button></div><div class="fl-progress"><span>FELDER AUSGEFÜLLT</span><b id="flProgress">0 / 25</b></div><div class="fl-board-wrap"><div class="logic-grid" id="flBoard" role="group" aria-label="Zahlenlogik Spielfeld"></div></div><div class="fl-keypad" id="flKeys"><button type="button" data-num="1">1</button><button type="button" data-num="2">2</button><button type="button" data-num="3">3</button><button type="button" data-num="4">4</button><button type="button" data-num="5">5</button><button type="button" data-clear="1" class="fl-clear">⌫</button></div><p class="game-status fl-status" id="flStatus">Wähle ein leeres Feld und tippe eine Zahl.</p><div class="fl-actions"><button class="secondary" id="flHint">Hinweis</button><button class="primary" id="flCheck">Lösung prüfen</button></div>');
+ const N=5,nums=[1,2,3,4,5],board=root.querySelector("#flBoard"),keys=root.querySelector("#flKeys"),status=root.querySelector("#flStatus");
+ const levels={easy:{givens:16,points:250},normal:{givens:12,points:450},hard:{givens:9,points:700}};
+ const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
+ let solution=[],puzzle=[],givens=[],selected=-1,ended=false,hints=0;
+ function makeGame(){
+  const rows=shuffle(nums),cols=shuffle(nums),values=shuffle(nums);
+  solution=rows.map(r=>cols.map(c=>values[(r+c-2)%N]));puzzle=solution.map(row=>row.slice());
+  const target=levels[root.querySelector("#flDifficulty").value].givens,indices=shuffle(Array.from({length:25},(_,i)=>i));
+  for(let i=0;i<25-target;i++){const n=indices[i];puzzle[Math.floor(n/N)][n%N]=0;}
+  givens=puzzle.map(row=>row.map(Boolean));selected=-1;ended=false;hints=0;
+  keys.querySelectorAll("button").forEach(b=>b.disabled=false);root.querySelector("#flHint").disabled=false;root.querySelector("#flCheck").disabled=false;draw();status.textContent="Wähle ein leeres Feld und tippe eine Zahl.";
  }
- function makePuzzle(){
-  const solution=makeSolution();
-  // Alle Nachbarschaftsvergleiche direkt aus der Lösung ableiten.
-  // So entfällt die teure Zufallssuche mit wiederholter Backtracking-Prüfung.
-  const h=Array.from({length:N},(_,r)=>Array.from({length:N-1},(_,c)=>solution[r][c]<solution[r][c+1]?1:-1));
-  const v=Array.from({length:N-1},(_,r)=>Array.from({length:N},(_,c)=>solution[r][c]<solution[r+1][c]?1:-1));
-  const puzzle=solution.map(row=>row.slice());
-  const target=difficulty[root.querySelector("#flDifficulty").value].givens;
-  const cells=shuffle(Array.from({length:N*N},(_,i)=>i));
-  let remaining=N*N;
-  for(const i of cells){
-   if(remaining<=target)break;
-   puzzle[Math.floor(i/N)][i%N]=0;remaining--;
-  }
-  return {solution,puzzle,h,v};
- }
- let puzzle,solution,h,v,givens,selected=null,ended=false,hints=0;
- function progress(){const n=puzzle.flat().filter(Boolean).length;root.querySelector("#flProgress").textContent=n+" / 25";}
  function draw(){
   board.innerHTML="";
-  board.style.gridTemplateColumns="repeat(4,minmax(0,1fr) 17px) minmax(0,1fr)";
-  board.style.gridTemplateRows="repeat(4,minmax(0,1fr) 17px) minmax(0,1fr)";
-  for(let r=0;r<N*2-1;r++)for(let c=0;c<N*2-1;c++){
-   let el=document.createElement("div");el.style.gridRow=String(r+1);el.style.gridColumn=String(c+1);
-   if(r%2===0&&c%2===0){
-    const rr=r/2,cc=c/2,b=document.createElement("button"),value=puzzle[rr][cc];
-    b.type="button";b.className="fl-cell"+(solution[rr][cc]&&givens[rr][cc]?" given":"")+(selected&&selected[0]===rr&&selected[1]===cc?" selected":"");
-    if(givens[rr][cc])b.classList.add("given");
-    b.textContent=value||"";b.disabled=ended||!!givens[rr][cc];b.setAttribute("aria-label","Zeile "+(rr+1)+", Spalte "+(cc+1)+", "+(value||"leer"));
-    b.onclick=()=>{selected=[rr,cc];draw();};el=b;
-   }else if(r%2===0&&c%2===1){
-    const sign=h[r/2][(c-1)/2];el.className="fl-sign";el.textContent=sign===1?"<":sign===-1?">":"";
-   }else if(r%2===1&&c%2===0){
-    const sign=v[(r-1)/2][c/2];el.className="fl-sign fl-vertical";el.textContent=sign===1?"↑":"↓";
-   }else el.className="fl-gap";
-   board.appendChild(el);
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+   const i=r*N+c,b=document.createElement("button");b.type="button";b.className="fl-cell logic-cell"+(givens[r][c]?" given":"")+(selected===i?" selected":"");
+   b.textContent=puzzle[r][c]||"";b.disabled=ended||givens[r][c];b.setAttribute("aria-label","Zeile "+(r+1)+", Spalte "+(c+1)+", "+(puzzle[r][c]||"leer"));
+   b.addEventListener("click",()=>{selected=i;draw();status.textContent="Feld Zeile "+(r+1)+", Spalte "+(c+1)+" ausgewählt. Tippe unten eine Zahl.";});board.appendChild(b);
   }
-  progress();
+  root.querySelector("#flProgress").textContent=puzzle.flat().filter(Boolean).length+" / 25";
  }
- function check(showMessage=true){
-  if(ended)return false;
-  const empty=puzzle.flat().filter(x=>!x).length;
-  if(empty){if(showMessage)status.textContent=empty+" Felder sind noch leer. Fülle das Raster vollständig aus.";return false;}
-  for(let r=0;r<N;r++){
-   if(new Set(puzzle[r]).size!==N){status.textContent="In Zeile "+(r+1)+" kommt eine Zahl mehrfach vor.";return false;}
-  }
-  for(let c=0;c<N;c++){
-   const col=puzzle.map(row=>row[c]);
-   if(new Set(col).size!==N){status.textContent="In Spalte "+(c+1)+" kommt eine Zahl mehrfach vor.";return false;}
-  }
-  for(let r=0;r<N;r++)for(let c=0;c<N-1;c++)if(h[r][c]&&(h[r][c]===1?puzzle[r][c]>=puzzle[r][c+1]:puzzle[r][c]<=puzzle[r][c+1])){status.textContent="Die Ungleichung in Zeile "+(r+1)+" stimmt nicht.";return false;}
-  for(let r=0;r<N-1;r++)for(let c=0;c<N;c++)if(v[r][c]&&(v[r][c]===1?puzzle[r][c]>=puzzle[r+1][c]:puzzle[r][c]<=puzzle[r+1][c])){status.textContent="Die Ungleichung in Spalte "+(c+1)+" stimmt nicht.";return false;}
-  if(puzzle.some((row,r)=>row.some((n,c)=>n!==solution[r][c]))){status.textContent="Die Zahlen erfüllen noch nicht alle Regeln. Prüfe deine Einträge.";return false;}
-  ended=true;const base=difficulty[root.querySelector("#flDifficulty").value].points,points=Math.max(50,base-hints*35);
-  status.textContent="Geschafft! Das Zahlenrätsel ist korrekt gelöst. +"+points+" Punkte.";
-  board.querySelectorAll("button").forEach(b=>b.disabled=true);keys.querySelectorAll("button").forEach(b=>b.disabled=true);
-  root.querySelector("#flHint").disabled=true;root.querySelector("#flCheck").disabled=true;
-  const result=root.querySelector("#flResult");result.hidden=false;result.textContent="Rätsel gelöst · "+points+" Punkte · "+hints+" Hinweise";
-  finish(points);return true;
+ function enter(value){
+  if(ended||selected<0){status.textContent="Bitte zuerst ein leeres Feld auswählen.";return;}
+  const r=Math.floor(selected/N),c=selected%N;if(givens[r][c])return;
+  puzzle[r][c]=value;draw();status.textContent=value?"Zahl "+value+" eingetragen. Du kannst sie jederzeit ändern.":"Eintrag entfernt.";
  }
- function newGame(){
-  const made=makePuzzle();solution=made.solution;h=made.h;v=made.v;puzzle=made.puzzle;givens=puzzle.map(row=>row.map(Boolean));
-  selected=null;ended=false;hints=0;root.querySelector("#flHint").disabled=false;root.querySelector("#flCheck").disabled=false;
-  root.querySelector("#flResult").hidden=true;root.querySelector("#flResult").textContent="";
-  keys.querySelectorAll("button").forEach(b=>b.disabled=false);status.textContent="Wähle ein leeres Feld und tippe eine Zahl.";
-  draw();
- }
- keys.addEventListener("click",e=>{
-  const b=e.target.closest("button");if(!b||ended||!selected)return;
-  const [r,c]=selected;if(givens[r][c])return;
-  if(b.dataset.num)puzzle[r][c]=Number(b.dataset.num);else if(b.dataset.clear)puzzle[r][c]=0;
-  draw();status.textContent="Eintrag übernommen. Du kannst ihn jederzeit ändern.";
- });
- root.querySelector("#flCheck").onclick=()=>check(true);
- root.querySelector("#flHint").onclick=()=>{
+ keys.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.num)enter(Number(b.dataset.num));else if(b.dataset.clear)enter(0);});
+ function check(){
   if(ended)return;
-  const empty=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!puzzle[r][c])empty.push([r,c]);
+  for(let r=0;r<N;r++)if(puzzle[r].some(x=>!x)){status.textContent="In Zeile "+(r+1)+" fehlen noch Zahlen.";return;}
+  for(let r=0;r<N;r++)if(new Set(puzzle[r]).size!==N){status.textContent="In Zeile "+(r+1)+" ist eine Zahl doppelt.";return;}
+  for(let c=0;c<N;c++)if(new Set(puzzle.map(row=>row[c])).size!==N){status.textContent="In Spalte "+(c+1)+" ist eine Zahl doppelt.";return;}
+  if(puzzle.some((row,r)=>row.some((v,c)=>v!==solution[r][c]))){status.textContent="Die Reihen und Spalten sind gültig, aber einzelne Zahlen stimmen noch nicht. Prüfe weiter.";return;}
+  ended=true;const points=Math.max(50,levels[root.querySelector("#flDifficulty").value].points-hints*35);
+  draw();keys.querySelectorAll("button").forEach(b=>b.disabled=true);root.querySelector("#flHint").disabled=true;root.querySelector("#flCheck").disabled=true;status.textContent="Richtig gelöst! +"+points+" Punkte.";finish(points);
+ }
+ root.querySelector("#flCheck").addEventListener("click",check);
+ root.querySelector("#flHint").addEventListener("click",()=>{
+  if(ended)return;const empty=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!puzzle[r][c])empty.push(r*N+c);
   if(!empty.length){status.textContent="Alle Felder sind gefüllt. Prüfe deine Lösung.";return;}
-  const cell=selected&&!puzzle[selected[0]][selected[1]]?selected:empty[Math.floor(Math.random()*empty.length)];
-  puzzle[cell[0]][cell[1]]=solution[cell[0]][cell[1]];givens[cell[0]][cell[1]]=true;selected=cell;hints++;draw();
-  status.textContent="Hinweis: Eine richtige Zahl wurde eingesetzt. Du kannst weiterrätseln.";
- };
- root.querySelector("#flNew").onclick=newGame;
- root.querySelector("#flDifficulty").onchange=newGame;
- newGame();
-});
-const terminalHacking=make("terminalHacking","Ödland-Terminal","Abenteuer","▣","#28533d","Hacke RobCo-Terminals mit Passwortversuchen, Zeichenrastern und Klammerpaaren.",(root,{finish})=>{
+  const i=selected>=0&&!puzzle[Math.floor(selected/N)][selected%N]?selected:empty[Math.floor(Math.random()*empty.length)];
+  const r=Math.floor(i/N),c=i%N;puzzle[r][c]=solution[r][c];givens[r][c]=true;selected=i;hints++;draw();status.textContent="Hinweis eingesetzt: Zeile "+(r+1)+", Spalte "+(c+1)+".";
+ });
+ root.querySelector("#flNew").addEventListener("click",makeGame);root.querySelector("#flDifficulty").addEventListener("change",makeGame);makeGame();
+});const terminalHacking=make("terminalHacking","Ödland-Terminal","Abenteuer","▣","#28533d","Hacke RobCo-Terminals mit Passwortversuchen, Zeichenrastern und Klammerpaaren.",(root,{finish})=>{
  shell(root,"Ödland-Terminal","Wie im klassischen Ödland-Terminal: Suche das richtige Passwort im Zeichenraster. Die Ähnlichkeit zeigt passende Zeichen an derselben Position. Klammerpaare können Duds entfernen oder Versuche auffüllen.",'<div class="wasteland-terminal"><div class="wt-top"><span>ROBCO INDUSTRIES (TM)</span><span id="wtRound">TERMINAL 01</span></div><div class="wt-screen"><div class="wt-banner">WELCOME TO ROBCO INDUSTRIES (TM) TERMLINK</div><div class="wt-meta">PASSWORT-SICHERHEITSPROTOKOLL · LEVEL <b id="wtLevel">1</b></div><div class="wt-log" id="wtLog" aria-live="polite"></div><div class="wt-grid" id="wtGrid"></div><div class="wt-feedback" id="wtFeedback">Wähle ein Passwort oder untersuche ein Klammerpaar.</div><div class="wt-lockout hidden" id="wtLockout" aria-live="assertive"><div class="wt-lockout-panel"><div class="wt-lockout-icon">▣</div><strong>TERMINAL GESPERRT</strong><span>SICHERHEITSPROTOKOLL AKTIVIERT</span><p id="wtLockoutText">Zugriff verweigert. Verbindung wird getrennt.</p><small>NEUES TERMINAL WIRD INITIALISIERT …</small></div></div></div><div class="wt-stats"><span>VERSUCHE <b id="wtTries">4</b></span><span>GEKNACKT <b id="wtSolved">0</b></span><span>PUNKTE <b id="wtScore">0</b></span></div><div class="wt-actions"><button class="secondary" id="wtStop">Sitzung beenden</button><button class="primary" id="wtNext" disabled>Nächstes Terminal →</button></div></div>');
  const bank=["ATOM","BUNKER","GECKO","RADIO","LASER","POWER","VAULT","WATER","STEEL","NIGHT","ROBOT","MUTANT","SHELTER","WASTELAND","RADIATION","CARAVAN","CAPITAL","BROTHER","OUTPOST","REACTOR","TUNNEL","PLASMA","CRATER","HUNTER","SURVIVE","SECURITY","TERMINAL","OVERSEER","WANDERER","SCAVENGER","PROTECTOR","COMPUTER","ENCLAVE","CITADEL","MACHINE","DANGER","SUPPLIES","MISSION","EXPLORE","FREEDOM","ARMOR","ENERGY","CIRCUIT","CONTROL","SENTRY","BARRACKS","COMMAND","ARCHIVE","GENERATOR","ACCESS","ABANDON","ABILITY","ABSOLUTE","ACCOUNT","ACCURATE","ACHIEVED","ACOUSTIC","ADVENTURE","AGENT","ALERT","ALGORITHM","ALLIANCE","AMBIENT","ANALYSIS","ANCIENT","ANOMALY","ANTENNA","AQUATIC","ARCTIC","ARTIFACT","ASSAULT","ASTEROID","ATLANTIC","ATOMIC","AURORA","AUTOMATE","AVALANCHE","BACKUP","BANDAGE","BARRICADE","BATTERY","BEACON","BIOHAZARD","BLAST","BLIZZARD","BLUEPRINT","BORDER","BREAKER","BRIDGE","BRONZE","BUNKERED","CALIBRATE","CAPSULE","CATALYST","CAUTION","CENTRAL","CHAMBER","CHANNEL","CIPHER","CLEANSE","CLIMATE","COLLAPSE","COLONY","COMBAT","COMMANDER","COMPASS","CONCRETE","CONDITION","CONDUIT","CONFIDENT","CONFLICT","CONSOLE","CONSTRUCT","CONTACT","CONTAIN","CONTRACT","CRITICAL","CRYSTAL","DATALINK","DECODE","DEFENDER","DELTA","DENSITY","DEPLOY","DESCENT","DETECTOR","DIAMOND","DIGITAL","DISASTER","DORMANT","DYNAMO","ECLIPSE","ELECTRIC","EMERGENCY","EMISSARY","ENCRYPT","ENGINEER","EQUIPMENT","ESCAPE","EVIDENCE","EXCHANGE","EXPERIMENT","EXTREME","FALLOUT","FISSION","FLUX","FORTRESS","FRAGMENT","FRONTIER","FUSION","GALAXY","GATEWAY","GENESIS","GRAVITY","HABITAT","HARMONY","HARVEST","HORIZON","IDENTITY","IGNITION","IMPACT","INCOMING","INDUSTRY","INFINITE","INFRARED","INSPECT","INSULATE","INTERFACE","ISOLATION","JUNCTION","KEYSTONE","KINETIC","LANDMARK","LEGACY","LIFELINE","LIGHTNING","LOCATION","MAGNETIC","MAINFRAME","MAINTAIN","MANIFEST","MECHANIC","MEMORY","MERIDIAN","METAL","MIDNIGHT","MILESTONE","MINERAL","MIRACLE","MIRROR","MONITOR","MONOLITH","NETWORK","NEUTRON","NOMAD","NUCLEAR","OBSERVER","OBSIDIAN","OPERATOR","OPTICAL","ORBITAL","ORIGIN","PACKAGE","PARAGON","PATTERN","PERIMETER","PHANTOM","PHOENIX","PIONEER","PLATFORM","POLARIS","PORTAL","POTENTIAL","PREDATOR","PRESERVE","PRIME","PROCESS","PROGRAM","PROTOCOL","PULSE","QUANTUM","RADIANT","RANGER","REACTOR","REALITY","REBUILD","RECORD","RECOVER","REFUGE","RELAY","RELIC","REMOTE","REPAIR","RESEARCH","RESCUE","RESIST","RESOURCE","RESTORE","RETREAT","REVIVAL","ROVER","RUPTURE","SAMPLE","SANCTUARY","SCANNER","SCHEMATIC","SCIENCE","SCOUT","SECTOR","SENSOR","SEQUENCE","SERIES","SIGNAL","SILENCE","SILICON","SHELTERED","SHIELD","SILVER","SITUATION","SOLAR","SOLUTION","SOURCE","STATION","STORAGE","STRATEGY","SUBJECT","SURVIVOR","SYSTEM","TACTICAL","TARGET","TECHNIC","TEMPEST","THUNDER","TITANIUM","TRACKER","TRANSFER","TRANSMIT","TRIGGER","TURBINE","UNKNOWN","UPLINK","UTILITY","VECTOR","VEHICLE","VENTURE","VERDICT","VERTICAL","VIRTUAL","VISION","VOLTAGE","WARNING","WARRIOR","WEAPON","WILDLIFE","WIRELESS","WORKSHOP"];
  const symbols="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()-_=+[]{}<>?/\\|;:.,~";
