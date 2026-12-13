@@ -701,3 +701,9 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .logic-grid .logic-cell{width:100%;height:auto;min-height:0;border-radius:7px;font-size:clamp(20px,6vw,29px);touch-action:manipulation}
 .logic-grid .logic-cell.selected{outline:3px solid #72d9b2;outline-offset:-3px}
 @media(max-width:420px){.pattern-board{gap:5px}.pattern-board .pattern-cell{border-radius:7px}}
+
+/* v72: Sudoku-Fehlerfeedback und Tipp-Aktionen */
+.sudoku-cell.wrong{background:#9e3542!important;border-color:#ff7c89!important;color:#fff!important;box-shadow:inset 0 0 0 2px #ff9aa3}
+.sudoku-actions{display:grid;grid-template-columns:1fr 1.25fr;gap:9px;margin-top:12px}
+.sudoku-actions button{min-width:0}
+@media(max-width:420px){.sudoku-actions{grid-template-columns:1fr 1.1fr}.sudoku-actions button{padding:10px 7px;font-size:13px}}
