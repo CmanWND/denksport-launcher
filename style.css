@@ -388,3 +388,23 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .lock-cylinder{transition:transform .09s linear}
 .lock-face.jammed{filter:drop-shadow(0 0 10px #d76b43)}
 .lp-turn{touch-action:none;-webkit-user-select:none;user-select:none}
+
+
+/* Lockpicking v41: direct interaction on the lock face */
+.lock-visual{display:flex;justify-content:center;align-items:center;padding:18px 8px}
+.lock-face{width:230px;height:230px;cursor:grab;touch-action:none;user-select:none;transition:filter .15s,transform .15s}
+.lock-face:active,.lock-face.turning{cursor:grabbing;filter:brightness(1.13)}
+.lock-face.disabled{pointer-events:none;opacity:.72}
+.lock-cylinder{transition:transform .08s linear}
+.lp-touch-hint{position:absolute;bottom:24px;left:0;right:0;text-align:center;color:#e3c88e;font:800 9px ui-monospace,monospace;letter-spacing:.08em;text-shadow:0 1px 3px #000;pointer-events:none}
+.lp-instructions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0;color:#b8a47a;font:800 9px ui-monospace,monospace}
+.lp-instructions span{padding:6px 8px;border:1px solid #62502e;background:#17160f}
+.lp-controls{display:block;max-width:460px;margin:12px auto}
+.lp-controls label{display:grid;grid-template-columns:1fr auto;gap:8px;color:#cbb587;font-size:11px}
+.lp-controls input{grid-column:1/-1;width:100%;accent-color:#c49a52}
+.lp-feedback{min-height:38px;margin:10px auto;padding:10px;border:1px solid #62502e;background:#17160f;color:#f0d7a1;text-align:center;font:700 11px/1.5 ui-monospace,monospace}
+.lp-progress-label{display:flex;justify-content:space-between;color:#a88b58;font:800 9px ui-monospace,monospace;margin:10px 0 5px}
+.lp-progress{height:7px;background:#17160f;border:1px solid #62502e;overflow:hidden}
+.lp-progress i{display:block;width:0;height:100%;background:#c49a52;transition:width .08s linear}
+.lp-actions{margin-top:14px}
+@media(max-width:520px){.lock-face{width:205px;height:205px}.lp-instructions{font-size:8px}}
