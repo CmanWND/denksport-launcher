@@ -552,3 +552,7 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .sudoku-cell.user-entry{background:#293d55;color:#9fe0c0}
 .sudoku-cell.user-entry.selected{background:#655db2;color:#fff}
 .sudoku-numbers .sudoku-clear{font-size:20px;font-weight:800}
+
+/* RobCo-Terminal: benutzte Klammerpaare bleiben sichtbar und verblassen */
+.wt-grid .wt-pair.wt-used{opacity:.34!important;color:#78936b!important;text-decoration:none!important;cursor:default;filter:grayscale(1)}
+.wt-feedback{display:block;position:relative;margin-top:10px;padding:10px 8px 4px;border-top:1px dashed #3d5938;min-height:42px}
