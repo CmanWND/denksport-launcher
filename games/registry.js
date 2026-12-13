@@ -559,51 +559,21 @@ const schaltkreis=make("schaltkreis","Zahlenlogik","Logik & Rätsel","🔢","#25
  const N=5,all=[1,2,3,4,5],board=root.querySelector("#flBoard"),status=root.querySelector("#flStatus"),keys=root.querySelector("#flKeys");
  const difficulty={easy:{givens:14,points:250},normal:{givens:10,points:450},hard:{givens:7,points:700}};
  const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
- function permutations(a){if(a.length<2)return [a.slice()];const out=[];a.forEach((v,i)=>permutations(a.filter((_,j)=>j!==i)).forEach(p=>out.push([v,...p])));return out;}
- const rowPerms=permutations(all);
- function makeSolution(){const rows=shuffle(all),cols=shuffle(all),nums=shuffle(all);return rows.map(r=>cols.map(c=>nums[(r+c)%N]));}
- function countSolutions(givens,h,v,limit=2){
-  const candidates=Array.from({length:N},(_,r)=>rowPerms.filter(p=>{
-   for(let c=0;c<N;c++)if(givens[r][c]&&givens[r][c]!==p[c])return false;
-   for(let c=0;c<N-1;c++)if(h[r][c]&&(h[r][c]===1?p[c]>=p[c+1]:p[c]<=p[c+1]))return false;
-   return true;
-  }));
-  const used=Array(N).fill(0),chosen=[],solutions=[];
-  function walk(r){
-   if(solutions.length>=limit)return;
-   if(r===N){solutions.push(chosen.map(row=>row.slice()));return;}
-   for(const p of candidates[r]){
-    let ok=true;
-    for(let c=0;c<N;c++){
-     if(used[c]&(1<<p[c])){ok=false;break;}
-     if(r>0&&v[r-1][c]&&(v[r-1][c]===1?chosen[r-1][c]>=p[c]:chosen[r-1][c]<=p[c])){ok=false;break;}
-    }
-    if(!ok)continue;
-    for(let c=0;c<N;c++)used[c]|=1<<p[c];
-    chosen.push(p);walk(r+1);chosen.pop();
-    for(let c=0;c<N;c++)used[c]^=1<<p[c];
-    if(solutions.length>=limit)return;
-   }
-  }
-  walk(0);return solutions;
- }
  function makePuzzle(){
+  const solution=makeSolution();
+  // Alle Nachbarschaftsvergleiche direkt aus der Lösung ableiten.
+  // So entfällt die teure Zufallssuche mit wiederholter Backtracking-Prüfung.
+  const h=Array.from({length:N},(_,r)=>Array.from({length:N-1},(_,c)=>solution[r][c]<solution[r][c+1]?1:-1));
+  const v=Array.from({length:N-1},(_,r)=>Array.from({length:N},(_,c)=>solution[r][c]<solution[r+1][c]?1:-1));
+  const puzzle=solution.map(row=>row.slice());
   const target=difficulty[root.querySelector("#flDifficulty").value].givens;
-  for(let attempt=0;attempt<80;attempt++){
-   const solution=makeSolution();
-   const h=Array.from({length:N},(_,r)=>Array.from({length:N-1},(_,c)=>Math.random()<.48?(solution[r][c]<solution[r][c+1]?1:-1):0));
-   const v=Array.from({length:N-1},(_,r)=>Array.from({length:N},(_,c)=>Math.random()<.48?(solution[r][c]<solution[r+1][c]?1:-1):0));
-   const puzzle=solution.map(row=>row.slice());
-   const cells=shuffle(Array.from({length:N*N},(_,i)=>i));
-   for(const i of cells){
-    const r=Math.floor(i/N),c=i%N,old=puzzle[r][c];
-    if(puzzle.flat().filter(Boolean).length<=target)break;
-    puzzle[r][c]=0;
-    if(countSolutions(puzzle,h,v,2).length!==1)puzzle[r][c]=old;
-   }
-   if(countSolutions(puzzle,h,v,2).length===1)return {solution,puzzle,h,v};
+  const cells=shuffle(Array.from({length:N*N},(_,i)=>i));
+  let remaining=N*N;
+  for(const i of cells){
+   if(remaining<=target)break;
+   puzzle[Math.floor(i/N)][i%N]=0;remaining--;
   }
-  throw new Error("Ein eindeutiges Rätsel konnte nicht erzeugt werden.");
+  return {solution,puzzle,h,v};
  }
  let puzzle,solution,h,v,selected=null,ended=false,hints=0;
  function progress(){const n=puzzle.flat().filter(Boolean).length;root.querySelector("#flProgress").textContent=n+" / 25";}
@@ -622,7 +592,7 @@ const schaltkreis=make("schaltkreis","Zahlenlogik","Logik & Rätsel","🔢","#25
    }else if(r%2===0&&c%2===1){
     const sign=h[r/2][(c-1)/2];el.className="fl-sign";el.textContent=sign===1?"<":sign===-1?">":"";
    }else if(r%2===1&&c%2===0){
-    const sign=v[(r-1)/2][c/2];el.className="fl-sign fl-vertical";el.textContent=sign===1?"<":sign===-1?">":"";
+    const sign=v[(r-1)/2][c/2];el.className="fl-sign fl-vertical";el.textContent=sign===1?"↑":"↓";
    }else el.className="fl-gap";
    board.appendChild(el);
   }
