@@ -267,21 +267,20 @@ const schaltkreis=make("schaltkreis","Logik-Labor","Technik & Logik","💡","#25
    path.setAttribute("class","logic-wire");svg.appendChild(path);
   });
  }
- function evaluate(a,b,stack){
-  const visit=(id)=>{
-   if(id==="A")return a;if(id==="B")return b;if(id==="0"||id==="1")return Number(id);
-   if(stack.has(id))return null;
+ function evaluate(a,b){
+  const visit=(id,path)=>{
+   if(id==="A")return a;if(id==="B")return b;
+   if(path.has(id))return null;
    const gate=current().gates.find(x=>x[0]===id);if(!gate)return null;
-   const [gid,type]=gate,inputs=gateInfo[type].inputs,vals=[];
-   const nextStack=new Set(stack);nextStack.add(id);
-   for(let i=1;i<=inputs;i++){const source=connections[inputKey(gid,i)];if(!source)return null;const v=visit(source);if(v===null)return null;vals.push(v);}
+   const [gid,type]=gate,inputs=gateInfo[type].inputs,vals=[],nextPath=new Set(path);nextPath.add(id);
+   for(let i=1;i<=inputs;i++){const source=connections[inputKey(gid,i)];if(!source)return null;const v=visit(source,nextPath);if(v===null)return null;vals.push(v);}
    if(type==="AND")return vals[0]&vals[1];
    if(type==="OR")return vals[0]|vals[1];
    if(type==="XOR")return vals[0]^vals[1];
    if(type==="NOT")return vals[0]?0:1;
    return null;
   };
-  const source=connections[inputKey("L",1)];return source?visit(source):null;
+  const source=connections[inputKey("L",1)];return source?visit(source,new Set()):null;
  }
  function connectedGateIds(){
   const seen=new Set(),visit=id=>{if(seen.has(id))return;seen.add(id);if(id==="A"||id==="B")return;const gate=current().gates.find(x=>x[0]===id);if(gate){for(let i=1;i<=gateInfo[gate[1]].inputs;i++){const s=connections[inputKey(id,i)];if(s)visit(s);}}};
@@ -322,7 +321,7 @@ const schaltkreis=make("schaltkreis","Logik-Labor","Technik & Logik","💡","#25
  });
  root.querySelector("#logicUndo").onclick=()=>{const keys=Object.keys(connections);if(!keys.length)return;delete connections[keys[keys.length-1]];won=false;next.disabled=true;refresh();};
  root.querySelector("#logicReset").onclick=reset;
- next.onclick=()=>{if(!won)return;if(level<rounds.length-1){level++;localStorage.setItem("denkspiel_circuit_level",String(level));load();}else{level=0;localStorage.setItem("denkspiel_circuit_level","0");load();}};
+ next.onclick=()=>{if(!won)return;if(level<rounds.length-1){level++;localStorage.setItem("denkspiel_logic_level",String(level));load();}else{level=0;localStorage.setItem("denkspiel_logic_level","0");load();}};
  function load(){won=false;next.disabled=true;selectedOutput=null;connections={};root.querySelector("#logicLevel").textContent=(level+1)+" / "+rounds.length;root.querySelector("#logicTitle").textContent=current().title;root.querySelector("#logicPrompt").textContent=current().prompt;root.querySelector("#logicTarget").innerHTML='<span>Gefordert: </span>'+current().target.split("").map((v,i)=>'<b>'+v+'</b>').join("")+' <small>(A,B = 00 · 01 · 10 · 11)</small>';renderNodes();updateTruth();root.querySelector("#logicWires").textContent="0";status.textContent="Verbinde die Bauteile von den Schaltern bis zur Lampe.";root.querySelector("#logicHint").textContent="Wähle zuerst einen Ausgang und danach den passenden Eingang.";}
  const resizeObserver=typeof ResizeObserver!=="undefined"?new ResizeObserver(drawWires):null;if(resizeObserver)resizeObserver.observe(board);window.addEventListener("resize",drawWires);load();
 });
