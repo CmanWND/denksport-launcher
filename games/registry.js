@@ -485,8 +485,8 @@ const schaltkreis=make("schaltkreis","Logik-Labor","Technik & Logik","💡","#25
   const sim=simulate(),r=current(),missing=[];
   r.g.forEach(([id,type])=>{const t=gateTypes[type];for(let i=1;i<=t.inputs;i++)if(!sim.map[id+":"+i])missing.push(id+" Eingang "+i);});
   if(!sim.lamp)missing.push("Verbindung zur Lampe");
-  const used=new Set();let add=sim.lamp;
-  while(add&&add!=="A"&&add!=="B"&&!used.has(add)){used.add(add);const gate=r.g.find(g=>g[0]===add);if(!gate)break;for(let i=1;i<=gateTypes[gate[1]].inputs;i++){const src=sim.map[add+":"+i];if(src)add=src;}}
+  const used=new Set(),pending=sim.lamp?[sim.lamp]:[];
+  while(pending.length){const id=pending.pop();if(!id||id==="A"||id==="B"||used.has(id))continue;used.add(id);const gate=r.g.find(g=>g[0]===id);if(!gate)continue;for(let i=1;i<=gateTypes[gate[1]].inputs;i++){const src=sim.map[id+":"+i];if(src)pending.push(src);}}
   const connected=r.g.every(g=>used.has(g[0]));
   const got=sim.rows.map(row=>row.result===null?"–":row.result).join("");
   el("nlTruth").innerHTML='<div class="nl-truth-row nl-truth-headrow"><span>A</span><span>B</span><span>IST</span><span>SOLL</span></div>'+sim.rows.map((row,i)=>'<div class="nl-truth-row"><span>'+row.a+'</span><span>'+row.b+'</span><b class="'+(row.result===Number(r.target[i])?'nl-match':'')+'">'+(row.result===null?'–':row.result)+'</b><b>'+r.target[i]+'</b></div>').join("");
