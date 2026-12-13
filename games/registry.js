@@ -297,7 +297,7 @@ const pairs=make("pairs","Paare finden","Gedächtnis","🃏","#3c3458","Finde al
  function flip(i){if(lock||deck[i].open||deck[i].done)return;deck[i].open=true;draw();if(first===null){first=i;return;}moves++;root.querySelector("#pairMoves").textContent=moves;if(deck[first].symbol===deck[i].symbol){deck[first].done=true;deck[i].done=true;found++;root.querySelector("#pairFound").textContent=found+" / 8";first=null;draw();if(found===8){status.textContent="Alle Paare gefunden! Neues Deck folgt …";finish(Math.max(100,900-moves*25));setTimeout(start,900);}}else{lock=true;const old=first;first=null;setTimeout(()=>{deck[old].open=false;deck[i].open=false;lock=false;draw();},750);}}
  root.querySelector("#pairStart").onclick=start;start();
 });
-const wordmix=make("wordmix","Wortsalat","Sprache","🔤","#493b55","Entwirre anspruchsvolle Begriffe mit immer längeren Buchstabenfolgen.",(root,{finish})=>{
+const wordmix=make("wordmix","Wortsalat","Sprache","🔤","#493b55","Setze die Buchstaben per Fingertipp zum gesuchten Begriff zusammen.",(root,{finish})=>{
  const bank=[
   {w:"MATRIX",c:"Ein mathematisches Ordnungsschema aus Zeilen und Spalten."},
   {w:"KOMET",c:"Ein Himmelskörper, dessen Erscheinung sich in Sonnennähe stark verändert."},
@@ -308,7 +308,7 @@ const wordmix=make("wordmix","Wortsalat","Sprache","🔤","#493b55","Entwirre an
   {w:"KONVEKT",c:"Wärmeübertragung durch die Bewegung von Flüssigkeiten oder Gasen."},
   {w:"PRISMA",c:"Ein Körper, der Licht abhängig von seiner Wellenlänge ablenken kann."},
   {w:"IMPULS",c:"Ein kurzer Anstoß oder eine auslösende Wirkung."},
-  {w:"MOSAik".toUpperCase(),c:"Ein Bild oder Muster aus vielen einzelnen Teilen."},
+  {w:"MOSAIK",c:"Ein Bild oder Muster aus vielen einzelnen Teilen."},
   {w:"SYNTAX",c:"Regeln, nach denen Zeichen und Wörter angeordnet werden."},
   {w:"VOLUMEN",c:"Das Maß für den räumlichen Inhalt eines Körpers."},
   {w:"KONTEXT",c:"Der Zusammenhang, in dem eine Aussage verstanden werden muss."},
@@ -325,89 +325,100 @@ const wordmix=make("wordmix","Wortsalat","Sprache","🔤","#493b55","Entwirre an
   {w:"RESILIENZ",c:"Die Fähigkeit, Belastungen zu bewältigen und sich davon zu erholen."},
   {w:"ISOMORPHIE",c:"Eine strukturelle Übereinstimmung trotz unterschiedlicher Erscheinungsformen."},
   {w:"METAPHER",c:"Ein sprachliches Bild, das Bedeutung durch Übertragung vermittelt."},
-  {w:"OZONSPHÄRE",c:"Ein Bereich der Atmosphäre mit erhöhter Konzentration eines bestimmten Gases."},
+  {w:"OZONSPHAERE",c:"Ein Bereich der Atmosphäre mit erhöhter Konzentration eines bestimmten Gases."},
   {w:"KRYPTOGRAFIE",c:"Verfahren zum Verschlüsseln und geschützten Übertragen von Informationen."},
   {w:"THERMODYNAMIK",c:"Ein Teilgebiet der Physik rund um Wärme, Arbeit und Energie."},
-  {w:"PHÄNOMENOLOGIE",c:"Ein philosophischer Ansatz, der die Erscheinungen selbst untersucht."}
+  {w:"PHAENOMENOLOGIE",c:"Ein philosophischer Ansatz, der die Erscheinungen selbst untersucht."},
+  {w:"SIGNAL",c:"Eine übertragene Information, die einen Zustand oder eine Nachricht kenntlich macht."},
+  {w:"VEKTOR",c:"Eine mathematische Größe mit Betrag und Richtung."},
+  {w:"MODUL",c:"Eine in sich geschlossene Funktionseinheit eines größeren Systems."},
+  {w:"RELATIVITAET",c:"Einsteins Theorie beschreibt damit Raum, Zeit und Gravitation."}
  ];
  const rounds=[6,7,8,9,10,11];
- bank.push({w:"SIGNAL",c:"Eine übertragene Information, die einen Zustand oder eine Nachricht kenntlich macht."},{w:"VEKTOR",c:"Eine mathematische Größe mit Betrag und Richtung."},{w:"MODUL",c:"Eine in sich geschlossene Funktionseinheit eines größeren Systems."},{w:"RELATIVITAET",c:"Einsteins Theorie beschreibt damit Raum, Zeit und Gravitation."});
- bank.forEach(q=>{q.w=q.w.replace(/Ä/g,"AE").replace(/Ö/g,"OE").replace(/Ü/g,"UE").replace(/ß/g,"SS");});
- let chosen=[],index=0,score=0,attempts=0,solved=false,ended=false;
- shell(root,"Wortsalat","Sechs Runden – die Begriffe werden länger und die Hinweise abstrakter. Du hast pro Wort höchstens drei Versuche.",'<div class="scoreline">Wort <b id="wordRound">1 / 6</b> · Treffer <b id="wordScore">0</b> · Versuche <b id="wordAttempts">3</b></div><p class="word-clue" id="wordClue"></p><div class="word-scramble" id="wordScramble"></div><input class="answer-input" id="wordAnswer" autocomplete="off" placeholder="Gesuchtes Wort eingeben"><p class="game-status" id="wordStatus">Entwirre die Buchstaben.</p><button class="primary" id="wordSubmit">Prüfen</button>');
- const scramble=w=>{
-  let a=[...w],out=w;
-  for(let tries=0;tries<40&&(out===w||[...out].some((ch,j)=>ch===w[j]));tries++){
-   for(let n=a.length-1;n>0;n--){const j=Math.floor(Math.random()*(n+1));[a[n],a[j]]=[a[j],a[n]];}
-   out=a.join("");
-  }
-  return [...out].join(" · ");
- };
+ let chosen=[],index=0,score=0,attempts=0,solved=false,ended=false,tiles=[],slots=[];
+ shell(root,"Wortsalat","Sechs Runden – tippe die Buchstaben unten an, um sie einzusetzen. Tippe einen eingesetzten Buchstaben erneut an, um ihn zu entfernen.",'<div class="scoreline">Wort <b id="wordRound">1 / 6</b> · Treffer <b id="wordScore">0</b> · Versuche <b id="wordAttempts">3</b></div><p class="word-clue" id="wordClue"></p><div class="wm-answer" id="wmAnswer" aria-label="Dein Wort"></div><p class="wm-instruction" id="wmInstruction">Tippe die Buchstaben in der richtigen Reihenfolge an.</p><div class="wm-tiles" id="wmTiles" aria-label="Verfügbare Buchstaben"></div><div class="wm-tools"><button class="secondary" id="wmUndo">Letzten Buchstaben entfernen</button><button class="secondary" id="wmClear">Alles löschen</button></div><p class="game-status" id="wordStatus">Entwirre die Buchstaben.</p><button class="primary" id="wordSubmit">Wort prüfen</button>');
+ const answer=root.querySelector("#wmAnswer"),tileBox=root.querySelector("#wmTiles"),status=root.querySelector("#wordStatus"),submit=root.querySelector("#wordSubmit");
  function selectWords(){
-  const pool=bank.slice();
+  const pool=bank.filter(q=>rounds.includes(q.w.length));
   chosen=rounds.map(len=>{
-   const options=pool.filter(q=>q.w.length===len);
-   const pick=options.length?options[Math.floor(Math.random()*options.length)]:pool[Math.floor(Math.random()*pool.length)];
-   const at=pool.indexOf(pick);if(at>=0)pool.splice(at,1);
+   const opts=pool.filter(q=>q.w.length===len);
+   const pick=opts[Math.floor(Math.random()*opts.length)];
+   pool.splice(pool.indexOf(pick),1);
    return pick;
   });
  }
+ function draw(){
+  answer.innerHTML=slots.map((tileId,pos)=>'<button type="button" class="wm-slot filled" data-pos="'+pos+'" aria-label="Buchstabe '+tiles[tileId]+' entfernen">'+tiles[tileId]+'</button>').join("")+
+   Array.from({length:chosen[index].w.length-slots.length},(_,n)=>'<span class="wm-slot empty" aria-hidden="true">·</span>').join("");
+  tileBox.innerHTML=tiles.map((ch,id)=>'<button type="button" class="wm-tile '+(slots.includes(id)?"used":"")+'" data-id="'+id+'" '+(slots.includes(id)||solved?"disabled":"")+'>'+ch+'</button>').join("");
+  tileBox.querySelectorAll(".wm-tile").forEach(b=>b.onclick=()=>addTile(Number(b.dataset.id)));
+  answer.querySelectorAll(".wm-slot.filled").forEach(b=>b.onclick=()=>removeSlot(Number(b.dataset.pos)));
+  root.querySelector("#wmUndo").disabled=!slots.length||solved;
+  root.querySelector("#wmClear").disabled=!slots.length||solved;
+  submit.disabled=solved||slots.length!==chosen[index].w.length;
+ }
+ function addTile(id){
+  if(solved||slots.includes(id)||slots.length>=chosen[index].w.length)return;
+  slots.push(id);draw();
+  if(slots.length===chosen[index].w.length)status.textContent="Alle Buchstaben eingesetzt – prüfe dein Wort.";
+ }
+ function removeSlot(pos){
+  if(solved||pos<0||pos>=slots.length)return;
+  slots.splice(pos,1);draw();status.textContent="Buchstabe entfernt. Du kannst weiterbauen.";
+ }
+ function resetTiles(){
+  slots=[];const word=chosen[index].w;
+  tiles=word.split("");
+  for(let n=tiles.length-1;n>0;n--){const j=Math.floor(Math.random()*(n+1));[tiles[n],tiles[j]]=[tiles[j],tiles[n]];}
+  if(tiles.join("")===word){[tiles[0],tiles[1]]=[tiles[1],tiles[0]];}
+  draw();
+ }
  function show(){
-  const q=chosen[index];attempts=0;solved=false;
+  attempts=0;solved=false;
   root.querySelector("#wordRound").textContent=(index+1)+" / 6";
   root.querySelector("#wordScore").textContent=score;
   root.querySelector("#wordAttempts").textContent="3";
-  root.querySelector("#wordClue").textContent="Hinweis: "+q.c;
-  root.querySelector("#wordScramble").textContent=scramble(q.w);
-  root.querySelector("#wordAnswer").value="";
-  root.querySelector("#wordAnswer").disabled=false;
-  root.querySelector("#wordStatus").textContent="Welcher Begriff verbirgt sich dahinter?";
-  root.querySelector("#wordSubmit").textContent="Prüfen";
-  root.querySelector("#wordSubmit").onclick=check;
-  root.querySelector("#wordAnswer").focus();
+  root.querySelector("#wordClue").textContent="Hinweis: "+chosen[index].c;
+  root.querySelector("#wmInstruction").textContent="Tippe die Buchstaben in der richtigen Reihenfolge an.";
+  status.textContent="Setze die Buchstaben zum gesuchten Begriff zusammen.";
+  submit.textContent="Wort prüfen";submit.disabled=true;
+  resetTiles();
  }
  function next(){
   if(ended)return;
   index++;
   if(index>=6){
-   ended=true;
-   root.querySelector("#wordStatus").textContent="Runde abgeschlossen: "+score+" von 6 richtig.";
-   root.querySelector("#wordAnswer").disabled=true;
-   root.querySelector("#wordSubmit").disabled=true;
+   ended=true;status.textContent="Runde abgeschlossen: "+score+" von 6 richtig.";
+   submit.disabled=true;root.querySelector("#wmUndo").disabled=true;root.querySelector("#wmClear").disabled=true;
    finish(score*150);
-   setTimeout(()=>{if(!root.isConnected)return;index=0;score=0;ended=false;selectWords();root.querySelector("#wordSubmit").disabled=false;show();},1100);
+   setTimeout(()=>{if(!root.isConnected)return;index=0;score=0;ended=false;selectWords();show();},1100);
    return;
   }
   show();
  }
  function check(){
-  if(ended||solved)return;
-  const q=chosen[index];
-  const answer=root.querySelector("#wordAnswer").value.toLocaleUpperCase("de-DE").replace(/Ä/g,"AE").replace(/Ö/g,"OE").replace(/Ü/g,"UE").replace(/ß/g,"SS").replace(/[^A-Z]/g,"");
-  if(answer===q.w){
-   solved=true;score++;
-   root.querySelector("#wordScore").textContent=score;
-   root.querySelector("#wordStatus").textContent="Richtig! Gut kombiniert.";
-   root.querySelector("#wordAnswer").disabled=true;
-   root.querySelector("#wordSubmit").textContent=index===5?"Auswerten":"Nächstes Wort";
-   root.querySelector("#wordSubmit").onclick=next;
-   return;
+  if(ended||solved||slots.length!==chosen[index].w.length)return;
+  const answerWord=slots.map(id=>tiles[id]).join("");
+  if(answerWord===chosen[index].w){
+   solved=true;score++;root.querySelector("#wordScore").textContent=score;
+   status.textContent="Richtig! +1 Treffer.";
+   root.querySelector("#wmInstruction").textContent="Sehr gut – alle Buchstaben sitzen.";
+   submit.disabled=false;submit.textContent=index===5?"Auswertung":"Nächstes Wort";
+   submit.onclick=next;draw();submit.disabled=false;return;
   }
-  attempts++;
-  root.querySelector("#wordAttempts").textContent=String(3-attempts);
+  attempts++;root.querySelector("#wordAttempts").textContent=String(3-attempts);
   if(attempts>=3){
-   solved=true;
-   root.querySelector("#wordStatus").textContent="Keine Versuche mehr. Gesucht war: "+q.w;
-   root.querySelector("#wordAnswer").disabled=true;
-   root.querySelector("#wordSubmit").textContent=index===5?"Auswerten":"Weiter";
-   root.querySelector("#wordSubmit").onclick=next;
+   solved=true;status.textContent="Keine Versuche mehr. Gesucht war: "+chosen[index].w;
+   root.querySelector("#wmInstruction").textContent="Die richtige Lösung ist oben nicht eingesetzt.";
+   submit.disabled=false;submit.textContent=index===5?"Auswertung":"Weiter";
+   submit.onclick=next;draw();submit.disabled=false;
   }else{
-   root.querySelector("#wordStatus").textContent="Noch nicht richtig – "+(3-attempts)+" Versuche übrig.";
-   root.querySelector("#wordAnswer").select();
+   status.textContent="Noch nicht richtig – "+(3-attempts)+" Versuche übrig. Du kannst Buchstaben wieder entfernen.";
   }
  }
- root.querySelector("#wordSubmit").onclick=check;
- root.querySelector("#wordAnswer").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(solved)next();else check();}});
+ root.querySelector("#wmUndo").onclick=()=>removeSlot(slots.length-1);
+ root.querySelector("#wmClear").onclick=()=>{if(!solved){slots=[];draw();status.textContent="Alle Buchstaben entfernt."; }};
+ submit.onclick=check;
  selectWords();show();
 });
 const game2048=make("game2048","2048","Strategie","🔢","#34465a","Kombiniere gleiche Zahlen bis zur 2048.",(root,{finish})=>{
