@@ -221,39 +221,39 @@ const mastermind=make("mastermind","Codeknacker","Logik & Rätsel","🔐","#4b3b
 });
 
 
-const schaltkreis=make("schaltkreis","Schaltkreis","Technik & Logik","💡","#254d58","Verbinde Batterie und Lampe – bring den Strom zum Fließen.",(root,{finish})=>{
- shell(root,"Schaltkreis","Drehe die Leitungselemente, bis ein geschlossener Stromweg von der Batterie zur Lampe entsteht. Tippe auf ein Feld, um es um 90° zu drehen.",'<div class="scoreline">Level <b id="circuitLevel">1</b> · Drehungen <b id="circuitMoves">0</b></div><div class="circuit-legend"><span>🔋 Batterie</span><span>💡 Lampe</span><span><i class="circuit-dot"></i> Stromfluss</span></div><div class="circuit-board" id="circuitBoard" role="group" aria-label="Elektrischer Schaltplan"></div><p class="game-status" id="circuitStatus">Drehe die Leitungen, um den Stromkreis zu schließen.</p><div class="circuit-actions"><button class="secondary" id="circuitReset">Level zurücksetzen</button><button class="primary" id="circuitNext" disabled>Nächstes Level</button></div>');
- const levels=[
-  [[2,0],[2,1],[2,2],[2,3],[2,4]],
-  [[2,0],[2,1],[1,1],[1,2],[1,3],[2,3],[2,4]],
-  [[3,0],[3,1],[2,1],[2,2],[1,2],[1,3],[2,3],[2,4]],
-  [[3,0],[3,1],[2,1],[2,2],[2,3],[1,3],[1,4],[2,4]]
+const schaltkreis=make("schaltkreis","Schaltkreis","Technik & Logik","💡","#254d58","Baue Stromkreise und löse Aufgaben mit Schaltern und Logikgattern.",(root,{finish})=>{
+ shell(root,"Schaltkreis","Willkommen im Elektronik-Labor! Verändere die Schalter und Eingänge, bis die Lampe das geforderte Ergebnis zeigt.",'<div class="scoreline">Aufgabe <b id="circuitLevel">1 / 8</b> · Bauteile <b id="circuitParts">3</b></div><div class="circuit-task"><strong id="circuitTitle"></strong><p id="circuitPrompt"></p></div><div class="circuit-board circuit-lab" id="circuitBoard" aria-label="Interaktiver Schaltplan"></div><div class="circuit-controls" id="circuitControls"></div><div class="circuit-result" id="circuitResult"></div><p class="game-status" id="circuitStatus">Verändere die Eingänge und beobachte den Stromkreis.</p><div class="circuit-actions"><button class="secondary" id="circuitReset">Zurücksetzen</button><button class="primary" id="circuitNext" disabled>Nächste Aufgabe</button></div><details class="circuit-reference"><summary>Bauteile-Lexikon anzeigen</summary><div class="circuit-reference-grid"><span>🔋 <b>Batterie</b><small>Liefert elektrische Energie.</small></span><span>🎚️ <b>Schalter</b><small>Öffnet oder schließt einen Stromkreis.</small></span><span>〰️ <b>Widerstand</b><small>Begrenzt den Stromfluss.</small></span><span>💡 <b>Lampe</b><small>Leuchtet, wenn sie versorgt wird.</small></span><span>∧ <b>UND</b><small>Ausgang EIN, wenn alle Eingänge EIN sind.</small></span><span>∨ <b>ODER</b><small>Ausgang EIN, wenn mindestens ein Eingang EIN ist.</small></span><span>¬ <b>NICHT</b><small>Kehrt das Eingangssignal um.</small></span></div></details>');
+ const tasks=[
+  {title:"Der einfache Schalter",prompt:"Schließe den Schalter, damit die Lampe leuchtet.",parts:["battery","switch","resistor","lamp"],labels:["Schalter"],values:[false],target:true,calc:v=>v[0],hint:"Ein geschlossener Schalter lässt den Strom fließen."},
+  {title:"Zwei Schalter in Reihe",prompt:"Beide Schalter liegen hintereinander. Schließe beide, damit die Lampe leuchtet.",parts:["battery","switch","switch","lamp"],labels:["Schalter A","Schalter B"],values:[false,true],target:true,calc:v=>v[0]&&v[1],hint:"Bei einer Reihenschaltung müssen alle Schalter geschlossen sein."},
+  {title:"Die Parallelschaltung",prompt:"Zwei getrennte Wege führen zur Lampe. Aktiviere mindestens einen Schalter.",parts:["battery","parallel","lamp"],labels:["Zweig A","Zweig B"],values:[false,false],target:true,calc:v=>v[0]||v[1],hint:"Bei einer Parallelschaltung genügt ein geschlossener Zweig."},
+  {title:"Das UND-Gatter",prompt:"Das UND-Gatter gibt nur dann EIN aus, wenn beide Eingänge EIN sind.",parts:["input","and","lamp"],labels:["Eingang A","Eingang B"],values:[true,false],target:true,calc:v=>v[0]&&v[1],hint:"A UND B ist nur wahr, wenn A und B wahr sind."},
+  {title:"Das ODER-Gatter",prompt:"Aktiviere mindestens einen Eingang. Das ODER-Gatter soll die Lampe einschalten.",parts:["input","or","lamp"],labels:["Eingang A","Eingang B"],values:[false,false],target:true,calc:v=>v[0]||v[1],hint:"A ODER B ist wahr, sobald mindestens ein Eingang wahr ist."},
+  {title:"Das NICHT-Gatter",prompt:"Das NICHT-Gatter kehrt das Signal um. Sorge dafür, dass am Ausgang EIN anliegt.",parts:["input","not","lamp"],labels:["Eingang A"],values:[true],target:true,calc:v=>!v[0],hint:"NICHT macht aus EIN ein AUS und aus AUS ein EIN."},
+  {title:"Die kombinierte Schaltung",prompt:"A und B gehen in ein UND-Gatter. Dessen Ausgang wird mit C über ein ODER-Gatter verbunden. Schalte die Lampe ein.",parts:["input","and","or","lamp"],labels:["Eingang A","Eingang B","Eingang C"],values:[false,false,false],target:true,calc:v=>(v[0]&&v[1])||v[2],hint:"Der Ausgang lautet (A UND B) ODER C."},
+  {title:"Die anspruchsvolle NAND-Schaltung",prompt:"Das NAND-Gatter ist ein UND-Gatter mit umgekehrtem Ausgang. Erreiche EIN am Ausgang.",parts:["input","nand","lamp"],labels:["Eingang A","Eingang B"],values:[true,true],target:true,calc:v=>!(v[0]&&v[1]),hint:"NAND ist nur dann AUS, wenn beide Eingänge EIN sind."}
  ];
- const N=1,E=2,S=4,W=8,dirs=[[-1,0,N,S],[0,1,E,W],[1,0,S,N],[0,-1,W,E]];
- const boardEl=root.querySelector("#circuitBoard"),status=root.querySelector("#circuitStatus"),next=root.querySelector("#circuitNext");
- let level=Math.max(0,Math.min(levels.length-1,Number(localStorage.getItem("denkspiel_circuit_level")||0))),moves=0,tiles=[],won=false;
- const rotate=m=>((m<<1)&15)|(m>>3);
- function makeLevel(){
-  won=false;moves=0;next.disabled=true;root.querySelector("#circuitLevel").textContent=level+1;root.querySelector("#circuitMoves").textContent="0";
-  const path=levels[level],map=new Map(path.map((p,i)=>[p.join(","),i]));
-  tiles=Array.from({length:25},(_,i)=>({r:Math.floor(i/5),c:i%5,mask:0,source:false,target:false,rotatable:false}));
-  path.forEach((p,i)=>{const tile=tiles[p[0]*5+p[1]];tile.source=i===0;tile.target=i===path.length-1;tile.rotatable=i>0&&i<path.length-1;let mask=0;for(const [dr,dc,bit] of dirs){if(map.has((p[0]+dr)+","+(p[1]+dc)))mask|=bit;}tile.mask=mask;});
-  for(let i=0;i<tiles.length;i++){const t=tiles[i];if(t.mask)continue;if(Math.random()<.42){t.mask=Math.random()<.5?E|W:N|S;if(Math.random()<.5)t.mask=rotate(t.mask);t.rotatable=true;}}
-  tiles.forEach(t=>{if(t.rotatable){let turns=1+Math.floor(Math.random()*3);while(turns--)t.mask=rotate(t.mask);}});
-  status.textContent="Drehe die Leitungen, bis die Lampe leuchtet.";
-  draw();
+ const symbols={battery:["🔋","Batterie"],switch:["🎚️","Schalter"],resistor:["〰️","Widerstand"],lamp:["💡","Lampe"],parallel:["⑂","Parallel"],input:["●","Eingänge"],and:["∧","UND"],or:["∨","ODER"],not:["¬","NICHT"],nand:["⊼","NAND"]};
+ let level=Math.max(0,Math.min(tasks.length-1,Number(localStorage.getItem("denkspiel_circuit_level")||0))),values=[],won=false,completed=false;
+ const board=root.querySelector("#circuitBoard"),controls=root.querySelector("#circuitControls"),status=root.querySelector("#circuitStatus"),next=root.querySelector("#circuitNext");
+ function output(){return tasks[level].calc(values);}
+ function draw(){
+  const t=tasks[level],out=output(),ok=out===t.target;
+  board.innerHTML=t.parts.map((part,i)=>{const [symbol,name]=symbols[part];let active=part==="battery"||part==="switch"||part==="input"||part==="resistor"||part==="parallel"?true:out;return '<div class="circuit-part '+(active?"energized":"")+' '+(part==="lamp"&&out?"lamp-on":"")+'"><span class="circuit-symbol">'+symbol+'</span><b>'+name+'</b></div>'+(i<t.parts.length-1?'<span class="circuit-wire '+(active?"wire-on":"")+'">━━</span>':"");}).join("");
+  controls.innerHTML=t.labels.map((label,i)=>'<button class="circuit-toggle '+(values[i]?"is-on":"")+'" data-input="'+i+'" aria-pressed="'+values[i]+'"><span>'+label+'</span><strong>'+(values[i]?"EIN":"AUS")+'</strong></button>').join("");
+  root.querySelector("#circuitResult").innerHTML='<span class="circuit-output '+(out?"output-on":"")+'">Ausgang: <b>'+(out?"EIN":"AUS")+'</b></span><span class="circuit-target">Gesucht: <b>'+(t.target?"EIN":"AUS")+'</b></span>';
+  root.querySelector("#circuitParts").textContent=t.parts.length;
+  controls.querySelectorAll("[data-input]").forEach(b=>b.onclick=()=>{if(won)return;const i=Number(b.dataset.input);values[i]=!values[i];evaluate();});
  }
- function connected(){
-  const start=tiles.findIndex(t=>t.source),target=tiles.findIndex(t=>t.target),seen=new Set([start]),queue=[start];
-  while(queue.length){const id=queue.shift(),t=tiles[id];for(const [dr,dc,bit,opposite] of dirs){if(!(t.mask&bit))continue;const nr=t.r+dr,nc=t.c+dc;if(nr<0||nr>4||nc<0||nc>4)continue;const ni=nr*5+nc,other=tiles[ni];if((other.mask&opposite)&&!seen.has(ni)){seen.add(ni);queue.push(ni);}}}
-  return {seen,won:seen.has(target)};
+ function evaluate(){
+  const t=tasks[level],out=output();draw();
+  if(out===t.target&&!won){won=true;completed=true;const points=250+level*75;status.textContent="Richtig! Die Schaltung funktioniert. +"+points+" Punkte.";next.disabled=false;finish(points);}
+  else status.textContent=out?"Die Lampe leuchtet. Prüfe, ob das Ergebnis zur Aufgabe passt.":"Noch kein Ausgangssignal. Verändere die Schalter oder Eingänge.";
  }
- function svg(t,powered){const lines=[];for(const [dr,dc,bit] of dirs){if(t.mask&bit){let x1=50,y1=50,x2=50,y2=50;if(bit===N)y2=0;if(bit===S)y2=100;if(bit===E)x2=100;if(bit===W)x2=0;lines.push('<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" class="'+(powered?'live':'wire')+'"/>');}}return '<svg viewBox="0 0 100 100" aria-hidden="true">'+lines.join("")+'<circle cx="50" cy="50" r="7" class="'+(powered?'live-node':'wire-node')+'"/></svg>';}
- function draw(){const flow=connected();boardEl.innerHTML=tiles.map((t,i)=>'<button class="circuit-tile '+(flow.seen.has(i)?"powered":"")+(t.source?" source":"")+(t.target?" target":"")+(t.rotatable?" rotatable":"")+'" data-tile="'+i+'" aria-label="'+(t.source?"Batterie":t.target?"Lampe":"Leitung")+' '+(t.rotatable?"drehen":"")+'">'+(t.source?'<span class="circuit-terminal">🔋</span>':t.target?'<span class="circuit-terminal">💡</span>':"")+svg(t,flow.seen.has(i))+'</button>').join("");}
- boardEl.addEventListener("click",e=>{const b=e.target.closest("[data-tile]");if(!b||won)return;const t=tiles[Number(b.dataset.tile)];if(!t?.rotatable)return;t.mask=rotate(t.mask);moves++;root.querySelector("#circuitMoves").textContent=moves;const flow=connected();draw();if(flow.won){won=true;const points=Math.max(150,650-level*100-moves*12);status.textContent="Geschafft! Die Lampe leuchtet. Du erhältst "+points+" Punkte.";next.disabled=false;finish(points);}else status.textContent="Noch kein geschlossener Stromweg – probiere weiter.";});
- root.querySelector("#circuitReset").onclick=makeLevel;
- next.onclick=()=>{if(!won)return;if(level<levels.length-1){level++;localStorage.setItem("denkspiel_circuit_level",String(level));makeLevel();}else{status.textContent="Alle vier Schaltkreis-Level gemeistert! Starte erneut für eine neue Runde.";next.disabled=true;level=0;localStorage.setItem("denkspiel_circuit_level","0");}};
- makeLevel();
+ function load(){const t=tasks[level];values=t.values.slice();won=false;completed=false;next.disabled=true;root.querySelector("#circuitLevel").textContent=(level+1)+" / "+tasks.length;root.querySelector("#circuitTitle").textContent=t.title;root.querySelector("#circuitPrompt").textContent=t.prompt;status.textContent="Verändere die Eingänge und beobachte den Stromkreis.";draw();}
+ root.querySelector("#circuitReset").onclick=load;
+ next.onclick=()=>{if(!completed)return;if(level<tasks.length-1){level++;localStorage.setItem("denkspiel_circuit_level",String(level));load();}else{level=0;localStorage.setItem("denkspiel_circuit_level","0");status.textContent="Alle acht Elektronik-Aufgaben gemeistert! Du bist ein Schaltkreis-Profi.";next.disabled=true;load();}};
+ load();
 });
 
 export const games=[simon,numbers,reaction,math,pattern,sliding,sudoku,crossword,pairs,wordmix,game2048,quiz,mastermind,schaltkreis];
