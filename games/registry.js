@@ -411,64 +411,48 @@ const terminalHacking=make("terminalHacking","Ödland-Terminal","Abenteuer","▣
  root.querySelector("#wtStop").onclick=()=>finishSession("Verbindung manuell getrennt");
  newTerminal();
 });
-const lockpicking=make("lockpicking","Ödland-Schlossknacker","Abenteuer","⚿","#66502d","Wie in Fallout: Den Dietrich ausrichten, den Zylinder drehen und den Anschlag ertasten.",(root,{finish})=>{
- shell(root,"Ödland-Schlossknacker","Stelle den Dietrichwinkel ein und halte „Schloss drehen“ gedrückt. Der Zylinder dreht zunächst ein Stück und stößt dann an. Je näher der Winkel am Sweet Spot liegt, desto weiter lässt sich das Schloss drehen.",'<div class="lock-game"><div class="lock-top"><span>WASTELAND SECURITY · LOCKPICKING</span><span id="lpRound">SCHLOSS 01</span></div><div class="lp-instructions"><span>1 · DIETRICHWINKEL EINSTELLEN</span><span>2 · BIS ZUM ANSCHLAG DREHEN</span><span>3 · LOSLASSEN · NACHJUSTIEREN</span></div><div class="lock-visual"><div class="lock-face" id="lpFace"><div class="lock-plate"></div><div class="lock-cylinder" id="lpCylinder"><div class="lock-keyway"><div class="lock-pick" id="lpPick"></div><div class="lock-core"></div></div></div><div class="lock-rivet one"></div><div class="lock-rivet two"></div><div class="lock-rivet three"></div><div class="lock-rivet four"></div><div class="lock-turn-mark" id="lpMark">0°</div></div><div class="lock-readout"><span>MECHANISCHER WIDERSTAND</span><b id="lpResistance">FREI</b><div class="lp-resistance-track"><i id="lpResistanceBar"></i></div><small id="lpHint">Der Zylinder ist bereit. Taste dich an den Anschlag.</small><div class="lp-progress-label">SCHLOSSDREHUNG <strong id="lpProgressText">0%</strong></div><div class="lp-progress"><i id="lpProgress"></i></div></div></div><div class="lp-controls"><label>Dietrich-Position <b id="lpAngleValue">90°</b><input id="lpAngle" type="range" min="0" max="180" value="90"></label></div><div class="lp-stats"><span>DIETRICHE <b id="lpPicks">3</b></span><span>GEKNACKT <b id="lpSolved">0</b></span><span>PUNKTE <b id="lpScore">0</b></span></div><div class="lp-turn-area"><button class="lp-turn" id="lpTurn">↻ Schloss drehen <small>Gedrückt halten · beim Anschlag loslassen</small></button><p class="lp-tip" id="lpTip">Ein falscher Winkel blockiert den Zylinder früh – nicht mit Gewalt weiterdrehen!</p></div><p class="game-status" id="lpStatus">Drehe vorsichtig, bis du den Widerstand spürst.</p><div class="lp-actions"><button class="secondary" id="lpStop">Beenden & Punkte sichern</button><button class="primary" id="lpNext" disabled>Nächstes Schloss →</button></div></div>');
- let round=0,score=0,solved=0,picks=3,target=90,progress=0,stress=0,broken=false,open=false,ended=false,turnTimer=null,atStop=false,isHolding=false;
- const angle=root.querySelector("#lpAngle"),pick=root.querySelector("#lpPick"),face=root.querySelector("#lpFace"),cylinder=root.querySelector("#lpCylinder"),turn=root.querySelector("#lpTurn"),status=root.querySelector("#lpStatus"),next=root.querySelector("#lpNext"),bar=root.querySelector("#lpResistanceBar");
+const lockpicking=make("lockpicking","Ödland-Schlossknacker","Abenteuer","⚿","#66502d","Wie in Fallout: Dietrich am Schloss ausrichten und den Zylinder direkt drehen.",(root,{finish})=>{
+ shell(root,"Ödland-Schlossknacker","Stelle den Dietrichwinkel ein. Halte anschließend direkt auf dem Schloss gedrückt, um den Zylinder zu drehen. Am Anschlag loslassen und den Winkel korrigieren – oder das Schloss öffnen.",'<div class="lock-game"><div class="lock-top"><span>WASTELAND SECURITY · LOCKPICKING</span><span id="lpRound">SCHLOSS 01</span></div><div class="lp-instructions"><span>1 · DIETRICHWINKEL EINSTELLEN</span><span>2 · SCHLOSS DIREKT DREHEN</span><span>3 · AM ANSCHLAG LOSLASSEN</span></div><div class="lock-visual"><div class="lock-face" id="lpFace" role="button" tabindex="0" aria-label="Schloss gedrückt halten zum Drehen"><div class="lock-plate"></div><div class="lock-cylinder" id="lpCylinder"><div class="lock-keyway"><div class="lock-pick" id="lpPick"></div><div class="lock-core"></div></div></div><div class="lock-rivet one"></div><div class="lock-rivet two"></div><div class="lock-rivet three"></div><div class="lock-rivet four"></div><div class="lock-turn-mark" id="lpMark">0°</div><div class="lp-touch-hint">HIER GEDRÜCKT HALTEN ↻</div></div></div><div class="lp-controls"><label>Dietrich-Position <b id="lpAngleValue">90°</b><input id="lpAngle" type="range" min="0" max="180" value="90"></label></div><div class="lp-feedback" id="lpFeedback">Der Zylinder ist bereit. Halte das Schloss gedrückt.</div><div class="lp-progress-label">SCHLOSSDREHUNG <strong id="lpProgressText">0%</strong></div><div class="lp-progress"><i id="lpProgress"></i></div><div class="lp-stats"><span>DIETRICHE <b id="lpPicks">3</b></span><span>GEKNACKT <b id="lpSolved">0</b></span><span>PUNKTE <b id="lpScore">0</b></span></div><p class="game-status" id="lpStatus">Drehe direkt am Schloss.</p><div class="lp-actions"><button class="secondary" id="lpStop">Beenden & Punkte sichern</button></div></div>');
+ let round=0,score=0,solved=0,picks=3,target=90,progress=0,stress=0,broken=false,open=false,ended=false,turnTimer=null,atStop=false,isHolding=false,pressureTimer=null,advanceTimer=null;
+ const angle=root.querySelector("#lpAngle"),pick=root.querySelector("#lpPick"),face=root.querySelector("#lpFace"),cylinder=root.querySelector("#lpCylinder"),status=root.querySelector("#lpStatus"),feedback=root.querySelector("#lpFeedback");
  const tolerance=()=>Math.max(4,11-Math.floor((round-1)/3));
- function setStatus(resistance,hint){root.querySelector("#lpResistance").textContent=resistance;root.querySelector("#lpHint").textContent=hint;}
- function stopTurning(){if(turnTimer){clearInterval(turnTimer);turnTimer=null;}turn.classList.remove("turning");if(!ended&&!open&&!broken&&atStop){status.textContent="Anschlag erreicht. Lass los und korrigiere den Dietrichwinkel.";}}
- function finishSession(msg){if(ended)return;ended=true;stopTurning();turn.disabled=true;angle.disabled=true;next.disabled=true;root.querySelector("#lpStop").disabled=true;status.textContent=msg+" · "+solved+" Schlösser geöffnet · "+score+" Punkte gesichert.";}
- function updateAngle(){const a=Number(angle.value);root.querySelector("#lpAngleValue").textContent=a+"°";pick.style.transform="rotate("+(a-90)+"deg)";root.querySelector("#lpMark").textContent=Math.round(progress)+"°";}
+ function clearTimers(){if(turnTimer){clearInterval(turnTimer);turnTimer=null;}if(pressureTimer){clearInterval(pressureTimer);pressureTimer=null;}if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}}
+ function stopTurning(){if(turnTimer){clearInterval(turnTimer);turnTimer=null;}face.classList.remove("turning");}
+ function finishSession(msg){if(ended)return;ended=true;isHolding=false;clearTimers();angle.disabled=true;face.classList.add("disabled");root.querySelector("#lpStop").disabled=true;status.textContent=msg+" · "+solved+" Schlösser geöffnet · "+score+" Punkte gesichert.";}
+ function updateAngle(){const a=Number(angle.value);root.querySelector("#lpAngleValue").textContent=a+"°";pick.style.transform="rotate("+(a-90)+"deg)";}
  function updateProgress(){const pct=Math.min(100,Math.round(progress/90*100));root.querySelector("#lpProgress").style.width=pct+"%";root.querySelector("#lpProgressText").textContent=pct+"%";cylinder.style.transform="rotate("+progress+"deg)";root.querySelector("#lpMark").textContent=Math.round(progress)+"°";}
+ function scheduleNext(){isHolding=false;stopTurning();angle.disabled=true;face.classList.add("disabled");feedback.textContent="Schloss abgeschlossen. Das nächste Schloss wird vorbereitet …";advanceTimer=setTimeout(()=>{if(!ended)newLock();},1000);}
  function newLock(){
-  stopTurning();round++;picks=3;progress=0;stress=0;broken=false;open=false;atStop=false;angle.disabled=false;turn.disabled=false;turn.classList.remove("turning");angle.value=90;target=Math.round(18+Math.random()*144);
-  root.querySelector("#lpRound").textContent="SCHLOSS "+String(round).padStart(2,"0");root.querySelector("#lpPicks").textContent=picks;root.querySelector("#lpSolved").textContent=solved;root.querySelector("#lpScore").textContent=score;root.querySelector("#lpTip").textContent="Beim Anschlag sofort loslassen. Je näher am Sweet Spot, desto weiter dreht der Zylinder.";face.classList.remove("unlocked","jammed");next.disabled=true;bar.style.width="0%";setStatus("FREI","Der Zylinder ist bereit. Taste dich an den Anschlag.");updateAngle();updateProgress();status.textContent="Neues Schloss · Drei Dietriche verfügbar.";
+  clearTimers();round++;picks=3;progress=0;stress=0;broken=false;open=false;atStop=false;isHolding=false;angle.disabled=false;angle.value=90;target=Math.round(18+Math.random()*144);
+  root.querySelector("#lpRound").textContent="SCHLOSS "+String(round).padStart(2,"0");root.querySelector("#lpPicks").textContent=picks;root.querySelector("#lpSolved").textContent=solved;root.querySelector("#lpScore").textContent=score;
+  face.classList.remove("unlocked","jammed","disabled","turning");feedback.textContent="Halte das Schloss gedrückt, um den Zylinder zu drehen.";status.textContent="Neues Schloss · Drei Dietriche verfügbar.";updateAngle();updateProgress();
  }
+ function openLock(){if(open||ended)return;open=true;solved++;const earned=250+round*35+(picks-1)*100;score+=earned;finish(earned);face.classList.add("unlocked");feedback.textContent="KLICK! Der Riegel springt zurück.";status.textContent="Schloss geöffnet · +"+earned+" Punkte.";root.querySelector("#lpSolved").textContent=solved;root.querySelector("#lpScore").textContent=score;scheduleNext();}
+ function breakPick(){stopTurning();isHolding=false;broken=true;picks--;root.querySelector("#lpPicks").textContent=picks;face.classList.add("jammed");feedback.textContent="KNACK! Der Dietrich ist abgebrochen. Ein neuer wird eingesetzt …";status.textContent="Dietriche übrig: "+picks;if(picks<=0){feedback.textContent="Alle Dietriche abgebrochen. Das nächste Schloss wird vorbereitet …";scheduleNext();}else{setTimeout(()=>{if(!ended&&!open){broken=false;atStop=false;stress=0;face.classList.remove("jammed");feedback.textContent="Neuer Dietrich eingesetzt. Winkel verändern und erneut drehen.";status.textContent="Bereit für den nächsten Versuch."; }},650);}}
  function turnStep(){
   if(ended||open||broken||atStop)return;
   const delta=Math.abs(Number(angle.value)-target),tol=tolerance();
-  // Wrong pin angles permit only a short partial turn; a near-perfect angle clears the obstruction.
   const allowed=Math.max(5,88-Math.max(0,delta-tol)*1.12);
-  progress=Math.min(90,progress+2.8);
-  updateProgress();
+  progress=Math.min(90,progress+2.8);updateProgress();
   if(progress>=allowed){
-   atStop=true;
-   const resistance=Math.min(100,Math.round(35+delta*0.75));
-   bar.style.width=resistance+"%";
-   setStatus(resistance>75?"STARKER WIDERSTAND":"ANSCHLAG",resistance>75?"Der Dietrich verkantet stark! Lass sofort los und ändere den Winkel.":"Der Zylinder stößt an. Winkel leicht verändern und erneut drehen.");
-   face.classList.add("jammed");setTimeout(()=>face.classList.remove("jammed"),180);
-   stress=0;
-   stopTurning();
-   if(allowed>=84&&delta<=tol+5){
-    // Close enough to the sweet spot: a short final turn will open the lock.
-    atStop=false;progress=Math.min(90,progress+3);updateProgress();
-    if(progress>=90){open=true;solved++;const earned=250+round*35+(picks-1)*100;score+=earned;finish(earned);face.classList.add("unlocked");setStatus("GEÖFFNET","Der Riegel ist zurückgesprungen.");root.querySelector("#lpSolved").textContent=solved;root.querySelector("#lpScore").textContent=score;status.textContent="KLICK! Schloss geöffnet · +"+earned+" Punkte.";turn.disabled=true;angle.disabled=true;next.disabled=false;}
-   }
+   atStop=true;stopTurning();face.classList.add("jammed");setTimeout(()=>face.classList.remove("jammed"),180);
+   feedback.textContent="ANSCHLAG! Lass los und verändere den Dietrichwinkel.";status.textContent="Der Zylinder blockiert bei "+Math.round(progress)+"°. Nicht mit Gewalt weiterdrehen!";
+   if(allowed>=84&&delta<=tol+5){atStop=false;progress=Math.min(90,progress+3);updateProgress();if(progress>=90)openLock();}
   }else{
-   const resistance=Math.max(5,Math.round(allowed<25?28:12+delta*.22));
-   bar.style.width=resistance+"%";
-   setStatus(resistance>55?"WIDERSTAND":"LEICHTGÄNGIG",resistance>55?"Du näherst dich dem Anschlag.":"Der Zylinder dreht sich noch.");
-   status.textContent="Du drehst … "+Math.round(progress)+"° von 90°.";
+   feedback.textContent="Der Zylinder dreht sich … Beim Anschlag sofort loslassen.";status.textContent="Schlossdrehung: "+Math.round(progress)+"°.";
   }
  }
- function startTurning(){if(ended||open||broken||turn.disabled||turnTimer||atStop)return;turn.classList.add("turning");status.textContent="Du drehst … Lass beim Widerstand los!";turnStep();if(!atStop&&!open&&!broken)turnTimer=setInterval(turnStep,90);}
- function breakPick(){stopTurning();broken=true;picks--;root.querySelector("#lpPicks").textContent=picks;face.classList.add("jammed");setStatus("DIETRICH ABGEBROCHEN","Zu lange gegen den Anschlag gedrückt. Setze einen neuen Dietrich ein.");status.textContent="KNACK! Der Dietrich ist abgebrochen. Noch "+picks+" übrig.";if(picks<=0){turn.disabled=true;angle.disabled=true;status.textContent="Alle Dietriche abgebrochen. Das nächste Schloss wartet …";setTimeout(newLock,1200);}else{setTimeout(()=>{if(!ended&&!open){broken=false;atStop=false;turn.disabled=false;face.classList.remove("jammed");stress=0;status.textContent="Neuer Dietrich eingesetzt. Winkel verändern und erneut versuchen."; }},700);}}
- function holdCheck(){if(!turnTimer&&!open&&!ended&&!broken)return; if(atStop){stress+=1;if(stress>=9)breakPick();}}
- turn.addEventListener("pointerdown",e=>{e.preventDefault();isHolding=true;try{turn.setPointerCapture(e.pointerId);}catch{}startTurning();});
- const releaseTurn=()=>{isHolding=false;stopTurning();};
- turn.addEventListener("pointerup",releaseTurn);
- turn.addEventListener("pointercancel",releaseTurn);
- turn.addEventListener("lostpointercapture",releaseTurn);
- angle.oninput=()=>{if(turnTimer)stopTurning();atStop=false;stress=0;updateAngle();bar.style.width="0%";setStatus("BEREIT","Winkel geändert. Drehe erneut, um den Anschlag zu ertasten.");};
- // While the player keeps forcing the cylinder against a stop, the pick progressively breaks.
- const pressureTimer=setInterval(()=>{if(atStop&&isHolding&&!ended&&!open&&!broken){stress++;if(stress>=9)breakPick();}},100);
- next.onclick=()=>{if(open&&!ended)newLock();};
- root.querySelector("#lpStop").onclick=()=>{clearInterval(pressureTimer);finishSession("Du hast die Tresorarbeit beendet");};
+ function startTurning(){if(ended||open||broken||face.classList.contains("disabled")||turnTimer||atStop)return;face.classList.add("turning");turnStep();if(!atStop&&!open&&!broken)turnTimer=setInterval(turnStep,90);}
+ function releaseTurn(){isHolding=false;stopTurning();if(atStop&&!ended&&!open&&!broken){feedback.textContent="Anschlag ertastet. Winkel korrigieren und erneut drehen.";}}
+ face.addEventListener("pointerdown",e=>{if(ended||open||broken||face.classList.contains("disabled"))return;e.preventDefault();isHolding=true;try{face.setPointerCapture(e.pointerId);}catch{}startTurning();});
+ face.addEventListener("pointerup",releaseTurn);face.addEventListener("pointercancel",releaseTurn);face.addEventListener("lostpointercapture",releaseTurn);
+ face.addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&!isHolding){e.preventDefault();isHolding=true;startTurning();}});
+ face.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter")releaseTurn();});
+ angle.oninput=()=>{if(turnTimer)stopTurning();atStop=false;stress=0;updateAngle();face.classList.remove("jammed");feedback.textContent="Winkel geändert. Drehe erneut direkt am Schloss.";};
+ pressureTimer=setInterval(()=>{if(atStop&&isHolding&&!ended&&!open&&!broken){stress++;if(stress>=9)breakPick();}},100);
+ root.querySelector("#lpStop").onclick=()=>finishSession("Du hast die Tresorarbeit beendet");
  newLock();
-});
-
-const nonogram=make("nonogram","Pixel-Logik","Logik","▦","#315b55","Entschlüssle versteckte Pixelbilder anhand der Zahlenhinweise.",(root,{finish})=>{
+});const nonogram=make("nonogram","Pixel-Logik","Logik","▦","#315b55","Entschlüssle versteckte Pixelbilder anhand der Zahlenhinweise.",(root,{finish})=>{
  shell(root,"Pixel-Logik","Fülle die Felder passend zu den Zahlen an jeder Zeile und Spalte. Tippe einmal für gefüllt, zweimal für ein Kreuz.",'<div class="ng-wrap"><div class="ng-meta">RÄTSEL <b id="ngRound">1</b> · GRÖSSE <b id="ngSize">5 × 5</b></div><div class="ng-board" id="ngBoard"></div><p class="game-status" id="ngStatus">Löse das Pixelbild.</p><div class="ng-actions"><button class="secondary" id="ngReset">Rätsel zurücksetzen</button></div></div>');
  let round=0,n=5,target=[],marks=[],locked=false;
  const board=root.querySelector("#ngBoard"),status=root.querySelector("#ngStatus");
