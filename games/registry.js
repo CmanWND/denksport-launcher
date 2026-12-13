@@ -172,7 +172,7 @@ const game2048=make("game2048","2048","Strategie","🔢","#34465a","Kombiniere g
  function draw(){el.innerHTML=board.map(v=>'<div class="tile2048 '+(v?"v"+Math.min(v,2048):"")+'">'+(v||"")+'</div>').join("");root.querySelector("#g2048Score").textContent=score;root.querySelector("#g2048Best").textContent=Math.max(score,Number(localStorage.getItem("denkspiel_2048_best")||0));}
  function start(){board=Array(16).fill(0);score=0;ended=false;milestoneAwarded=false;addTile();addTile();status.textContent="Neue Runde – kombiniere die Zahlen!";draw();}
  function lineMove(line){const vals=line.filter(Boolean),out=[];for(let i=0;i<vals.length;i++){if(vals[i]===vals[i+1]){out.push(vals[i]*2);score+=vals[i]*2;i++;}else out.push(vals[i]);}while(out.length<4)out.push(0);return out;}
- function move(dir){if(ended)return;const old=board.join(",");let next=Array(16).fill(0);for(let n=0;n<4;n++){let ids=[];for(let k=0;k<4;k++){if(dir==="left")ids.push(n*4+k);if(dir==="right")ids.push(n*4+(3-k));if(dir==="up")ids.push(k*4+n);if(dir==="down")ids.push((3-k)*4+n);}const vals=lineMove(ids.map(i=>board[i]));ids.forEach((id,k)=>next[id]=vals[k]);}board=next;if(board.join(",")===old)return;addTile();draw();if(score>Number(localStorage.getItem("denkspiel_2048_best")||0))localStorage.setItem("denkspiel_2048_best",score);if(board.includes(2048)&&!milestoneAwarded){milestoneAwarded=true;status.textContent="2048 erreicht! Weiter geht’s – +500 Bonus.";finish(score+500);}if(!canMove()){ended=true;status.textContent="Keine Züge mehr. Neue Runde startet …";finish(score);setTimeout(start,1000);}}
+ function move(dir){if(ended)return;const old=board.join(",");let next=Array(16).fill(0);for(let n=0;n<4;n++){let ids=[];for(let k=0;k<4;k++){if(dir==="left")ids.push(n*4+k);if(dir==="right")ids.push(n*4+(3-k));if(dir==="up")ids.push(k*4+n);if(dir==="down")ids.push((3-k)*4+n);}const vals=lineMove(ids.map(i=>board[i]));ids.forEach((id,k)=>next[id]=vals[k]);}board=next;if(board.join(",")===old)return;addTile();draw();if(score>Number(localStorage.getItem("denkspiel_2048_best")||0))localStorage.setItem("denkspiel_2048_best",score);if(board.includes(2048)&&!milestoneAwarded){milestoneAwarded=true;status.textContent="2048 erreicht! Weiter geht’s – +500 Bonus.";finish(score+500);score=0;draw();}if(board.every(Boolean)&&!canMove()){ended=true;status.textContent="Keine Züge mehr. Neue Runde startet …";finish(score);setTimeout(start,1000);}}
  function canMove(){for(let r=0;r<4;r++)for(let c=0;c<4;c++){const i=r*4+c;if(c<3&&board[i]===board[i+1]||r<3&&board[i]===board[i+4])return true;}return false;}
  root.querySelectorAll("[data-dir]").forEach(b=>b.onclick=()=>move(b.dataset.dir));root.querySelector("#g2048New").onclick=start;
  const key=e=>{const d={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"}[e.key];if(d&&!ended){e.preventDefault();move(d);}};document.addEventListener("keydown",key);
@@ -284,7 +284,7 @@ const schaltkreis=make("schaltkreis","Logik-Labor","Technik & Logik","💡","#25
  function truthString(map=connections){return [[0,0],[0,1],[1,0],[1,1]].map(([a,b])=>{const v=evaluate(a,b,map);return v===null?"–":String(v);}).join("");}
  function verifyBuiltInSolutions(){
   return rounds.every(r=>{
-   const old=level;level=rounds.indexOf(r);
+   const old=level;level=roundOrder.indexOf(rounds.indexOf(r));
    const ok=truthString(r.solution)===r.target;
    level=old;return ok;
   });
