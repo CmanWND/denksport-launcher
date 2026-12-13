@@ -441,4 +441,60 @@ const lockpicking=make("lockpicking","Ödland-Schlossknacker","Abenteuer","⚿",
  newLock();
 });
 
-export const games=[simon,numbers,reaction,math,pattern,sliding,sudoku,crossword,pairs,wordmix,game2048,quiz,mastermind,schaltkreis,terminalHacking,lockpicking];
+
+const nonogram=make("nonogram","Pixel-Logik","Logik","▦","#315b55","Entschlüssle versteckte Pixelbilder anhand der Zahlenhinweise.",(root,{finish})=>{
+ shell(root,"Pixel-Logik","Fülle die Felder passend zu den Zahlen an jeder Zeile und Spalte. Tippe einmal für gefüllt, zweimal für ein Kreuz.",'<div class="ng-wrap"><div class="ng-meta">RÄTSEL <b id="ngRound">1</b> · GRÖSSE <b id="ngSize">5 × 5</b></div><div class="ng-board" id="ngBoard"></div><p class="game-status" id="ngStatus">Löse das Pixelbild.</p><div class="ng-actions"><button class="secondary" id="ngReset">Rätsel zurücksetzen</button></div></div>');
+ let round=0,n=5,target=[],marks=[],locked=false;
+ const board=root.querySelector("#ngBoard"),status=root.querySelector("#ngStatus");
+ const clues=line=>{let out=[],count=0;line.forEach(v=>{if(v)count++;else if(count){out.push(count);count=0;}});if(count)out.push(count);return out.length?out:[0];};
+ function start(){
+  round++;n=round<3?5:round<7?7:10;target=Array.from({length:n},()=>Array.from({length:n},()=>Math.random()<.43));
+  for(let y=0;y<n;y++)if(!target[y].some(Boolean))target[y][Math.floor(Math.random()*n)]=true;
+  for(let x=0;x<n;x++)if(!target.some(row=>row[x]))target[Math.floor(Math.random()*n)][x]=true;
+  marks=Array.from({length:n},()=>Array(n).fill(0));locked=false;
+  root.querySelector("#ngRound").textContent=round;root.querySelector("#ngSize").textContent=n+" × "+n;
+  board.style.setProperty("--ng-n",n);
+  let html='<div class="ng-corner"></div>';
+  for(let x=0;x<n;x++)html+='<div class="ng-colclue">'+clues(target.map(row=>row[x])).join("<br>")+'</div>';
+  for(let y=0;y<n;y++){html+='<div class="ng-rowclue">'+clues(target[y]).join(" ")+'</div>';for(let x=0;x<n;x++)html+='<button type="button" class="ng-cell" data-x="'+x+'" data-y="'+y+'" aria-label="Zeile '+(y+1)+', Spalte '+(x+1)+'"></button>';}
+  board.innerHTML=html;board.querySelectorAll(".ng-cell").forEach(b=>b.onclick=()=>mark(b));
+  status.textContent="Finde das verborgene Bild.";
+ }
+ function mark(button){if(locked)return;const x=+button.dataset.x,y=+button.dataset.y;marks[y][x]=(marks[y][x]+1)%3;button.classList.toggle("filled",marks[y][x]===1);button.classList.toggle("crossed",marks[y][x]===2);if(check()){locked=true;const pts=100+round*35+n*10;status.textContent="Richtig! Pixelbild gelöst · +"+pts+" Punkte. Neues Rätsel folgt …";finish(pts);setTimeout(start,1000);}}
+ function check(){return target.every((row,y)=>row.every((v,x)=>v?marks[y][x]===1:marks[y][x]!==1));}
+ root.querySelector("#ngReset").onclick=()=>{if(locked)return;marks=Array.from({length:n},()=>Array(n).fill(0));board.querySelectorAll(".ng-cell").forEach(b=>b.classList.remove("filled","crossed"));status.textContent="Alle Markierungen zurückgesetzt.";};
+ start();
+});
+const waterSort=make("waterSort","Farbfluss","Logik","🧪","#426078","Sortiere die Flüssigkeiten, bis jede Farbe in einem eigenen Reagenzglas ist.",(root,{finish})=>{
+ shell(root,"Farbfluss","Tippe ein Glas an und danach ein anderes. Du kannst nur auf leere Gläser oder dieselbe obere Farbe gießen.",'<div class="ws-meta">LEVEL <b id="wsRound">1</b> · ZÜGE <b id="wsMoves">0</b></div><div class="ws-tubes" id="wsTubes"></div><p class="game-status" id="wsStatus">Sortiere jede Farbe in ein eigenes Glas.</p><div class="ws-actions"><button class="secondary" id="wsUndo">Zug rückgängig</button><button class="secondary" id="wsRestart">Neu mischen</button></div>');
+ const colors=["#e76f51","#e9c46a","#4d96d1","#65b889","#b07acb","#ed8bb3"];
+ let round=0,tubes=[],selected=-1,moves=0,history=[],locked=false;
+ const area=root.querySelector("#wsTubes"),status=root.querySelector("#wsStatus");
+ const clone=a=>a.map(t=>t.slice());
+ function pour(state,a,b){const src=state[a],dst=state[b];if(a===b||!src.length||dst.length>=4)return false;const color=src[src.length-1];if(dst.length&&dst[dst.length-1]!==color)return false;let count=0;while(src.length&&src[src.length-1]===color&&dst.length<4){dst.push(src.pop());count++;}return count>0;}
+ function start(){round++;const base=colors.slice(0,Math.min(3+Math.floor((round-1)/3),6));tubes=base.map(c=>Array(4).fill(c));tubes.push([],[]);for(let i=0;i<120+round*8;i++){const valid=[];for(let a=0;a<tubes.length;a++)for(let b=0;b<tubes.length;b++){const cp=clone(tubes);if(pour(cp,a,b))valid.push([a,b]);}if(valid.length){const [a,b]=valid[Math.floor(Math.random()*valid.length)];pour(tubes,a,b);}}
+  selected=-1;moves=0;history=[];locked=false;root.querySelector("#wsRound").textContent=round;render();status.textContent="Sortiere die Flüssigkeiten nach Farben.";
+ }
+ function render(){root.querySelector("#wsMoves").textContent=moves;area.innerHTML=tubes.map((tube,i)=>'<button type="button" class="ws-tube '+(selected===i?"selected":"")+'" data-tube="'+i+'" aria-label="Reagenzglas '+(i+1)+'"><span class="ws-liquid">'+tube.map(c=>'<i style="background:'+c+'"></i>').join("")+'</span></button>').join("");area.querySelectorAll("button").forEach(b=>b.onclick=()=>tap(+b.dataset.tube));}
+ function tap(i){if(locked)return;if(selected<0){if(!tubes[i].length)return;selected=i;render();return;}if(selected===i){selected=-1;render();return;}const before=clone(tubes);if(pour(tubes,selected,i)){history.push(before);moves++;selected=-1;render();if(tubes.every(t=>!t.length||(t.length===4&&t.every(c=>c===t[0])))){locked=true;const pts=180+round*45+Math.max(0,100-moves)*2;status.textContent="Perfekt sortiert! +"+pts+" Punkte. Neues Level folgt …";finish(pts);setTimeout(start,1000);}else status.textContent="Gut gegossen. Weiter sortieren.";}else{selected=tubes[i].length?i:-1;render();status.textContent="Dorthin passt diese Farbe nicht.";}}
+ root.querySelector("#wsUndo").onclick=()=>{if(locked||!history.length)return;tubes=history.pop();moves=Math.max(0,moves-1);selected=-1;render();status.textContent="Letzter Zug zurückgenommen.";};
+ root.querySelector("#wsRestart").onclick=()=>{if(!locked)start();};
+ start();
+});
+const blockPuzzle=make("blockPuzzle","Blockwerk","Logik","▦","#526044","Platziere Formen, vervollständige Reihen und Spalten und halte das Feld frei.",(root,{finish})=>{
+ shell(root,"Blockwerk","Wähle eine Form und tippe auf das Feld, um sie zu platzieren. Volle Reihen und Spalten verschwinden. Das Spiel endet, wenn keine Form mehr passt.",'<div class="bp-meta">PUNKTE <b id="bpScore">0</b> · BESTE RUNDE <b id="bpRound">1</b></div><div class="bp-board" id="bpBoard"></div><div class="bp-pieces" id="bpPieces"></div><p class="game-status" id="bpStatus">Wähle eine Form.</p>');
+ const N=8,shapes=[[[0,0]],[[0,0],[0,1]],[[0,0],[1,0]],[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],[[0,0],[1,0],[1,1]],[[0,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]],[[0,1],[1,0],[1,1],[1,2]],[[0,0],[0,1],[1,0],[1,1]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,2]],[[0,0],[1,0],[2,0],[3,0]],[[0,0],[0,1],[0,2],[0,3]],[[0,0],[1,0],[2,0],[1,1],[1,2]]];
+ let cells=Array.from({length:N},()=>Array(N).fill(0)),pieces=[],selected=-1,score=0,round=1,locked=false;
+ const board=root.querySelector("#bpBoard"),tray=root.querySelector("#bpPieces"),status=root.querySelector("#bpStatus");
+ const pick=a=>a[Math.floor(Math.random()*a.length)];
+ function newPieces(){pieces=Array.from({length:3},()=>pick(shapes));selected=-1;renderPieces();}
+ function canPlace(shape,y,x){return shape.every(([dy,dx])=>y+dy<N&&x+dx<N&&!cells[y+dy][x+dx]);}
+ function fitsAny(){return pieces.some(shape=>shape&&shape.some(([dy,dx])=>{for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(canPlace(shape,y,x))return true;return false;}));}
+ function render(){board.innerHTML=cells.flatMap((row,y)=>row.map((v,x)=>'<button type="button" class="bp-cell '+(v?"occupied":"")+'" data-y="'+y+'" data-x="'+x+'"></button>')).join("");board.querySelectorAll("button").forEach(b=>b.onclick=()=>place(+b.dataset.y,+b.dataset.x));root.querySelector("#bpScore").textContent=score;root.querySelector("#bpRound").textContent=round;}
+ function renderPieces(){tray.innerHTML=pieces.map((shape,i)=>'<button type="button" class="bp-piece '+(selected===i?"selected":"")+'" data-piece="'+i+'" '+(!shape?"disabled":"")+'><span class="bp-mini">'+(shape||[]).map(([y,x])=>'<i style="grid-row:'+(y+1)+';grid-column:'+(x+1)+'"></i>').join("")+'</span></button>').join("");tray.querySelectorAll("button").forEach(b=>b.onclick=()=>{selected=+b.dataset.piece;renderPieces();status.textContent="Form ausgewählt. Tippe auf das Feld.";});}
+ function place(y,x){if(locked||selected<0||!pieces[selected])return;const shape=pieces[selected];if(!canPlace(shape,y,x)){status.textContent="Dort passt die Form nicht hin.";return;}shape.forEach(([dy,dx])=>cells[y+dy][x+dx]=1);score+=shape.length*5;pieces[selected]=null;let clearRows=[];for(let r=0;r<N;r++)if(cells[r].every(Boolean))clearRows.push(r);let clearCols=[];for(let c=0;c<N;c++)if(cells.every(row=>row[c]))clearCols.push(c);clearRows.forEach(r=>cells[r].fill(0));clearCols.forEach(c=>cells.forEach(row=>row[c]=0));score+=(clearRows.length+clearCols.length)*N*10;if(clearRows.length||clearCols.length)status.textContent="Linien entfernt: "+(clearRows.length+clearCols.length)+" · Stark!";else status.textContent="Form platziert.";if(pieces.every(p=>!p))newPieces();render();if(!fitsAny()){locked=true;status.textContent="Kein Zug mehr möglich · "+score+" Punkte. Neues Feld folgt …";finish(score);setTimeout(()=>{cells=Array.from({length:N},()=>Array(N).fill(0));score=0;round++;locked=false;newPieces();render();status.textContent="Neues Spielfeld – weiter geht's!";},1100);}}
+ function init(){newPieces();render();}
+ init();
+});
+
+export const games=[simon,numbers,reaction,math,pattern,sliding,sudoku,crossword,pairs,wordmix,game2048,quiz,mastermind,schaltkreis,terminalHacking,lockpicking,nonogram,waterSort,blockPuzzle];
