@@ -559,6 +559,10 @@ const schaltkreis=make("schaltkreis","Zahlenlogik","Logik & Rätsel","🔢","#25
  const N=5,all=[1,2,3,4,5],board=root.querySelector("#flBoard"),status=root.querySelector("#flStatus"),keys=root.querySelector("#flKeys");
  const difficulty={easy:{givens:14,points:250},normal:{givens:10,points:450},hard:{givens:7,points:700}};
  const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
+ function makeSolution(){
+  const rows=shuffle(all),cols=shuffle(all),nums=shuffle(all);
+  return rows.map(r=>cols.map(c=>nums[(r+c)%N]));
+ }
  function makePuzzle(){
   const solution=makeSolution();
   // Alle Nachbarschaftsvergleiche direkt aus der Lösung ableiten.
