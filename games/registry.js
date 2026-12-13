@@ -491,85 +491,126 @@ const mastermind=make("mastermind","Codeknacker","Logik & Rätsel","🔐","#4b3b
 });
 
 
-const schaltkreis=make("schaltkreis","Logik-Labor","Technik & Logik","💡","#254d58","Verbinde die vorgegebenen Logikgatter so, dass die Kontrolllampe das richtige Signal erhält.",(root,{finish})=>{
- shell(root,"Logik-Labor","Verbinde die Bauteile wie auf einem Schaltplan: Wähle für jeden Eingang die Signalquelle. Teste deine Schaltung mit allen vier Schalterkombinationen.",'<div class="nl-head"><div><span class="nl-kicker">SCHALTZENTRALE</span><h3 id="nlTitle">Aufgabe 1</h3><p id="nlPrompt"></p></div><span class="nl-level" id="nlLevel">1 / 10</span></div><div class="nl-target"><span>GEFORDERTER AUSGANG</span><div id="nlTarget"></div><small>Reihenfolge der Testfälle: A/B = 00 · 01 · 10 · 11</small></div><div class="nl-sources"><b>Eingangsschalter</b><div class="nl-source-grid"><div class="nl-source"><strong>A</strong><small>Signalquelle A</small></div><div class="nl-source"><strong>B</strong><small>Signalquelle B</small></div></div></div><div class="nl-gates" id="nlGates"></div><div class="nl-lamp"><div><span class="nl-lamp-icon" id="nlLampIcon">💡</span><div><b>Kontrolllampe</b><small>Ausgang des gesamten Schaltkreises</small></div></div><label>Signal an Lampe<select id="nlLampInput"></select></label></div><div class="nl-truth"><div class="nl-truth-head"><b>Live-Test · Wahrheitstabelle</b><span id="nlTestSummary">Noch nicht vollständig</span></div><div class="nl-truth-grid" id="nlTruth"></div></div><div class="nl-feedback" id="nlFeedback">Wähle für jeden Eingang eine Signalquelle.</div><div class="nl-actions"><button class="secondary" id="nlReset">Zurücksetzen</button><button class="secondary" id="nlHint">Hinweis</button><button class="primary" id="nlCheck">Schaltung testen</button></div><button class="primary nl-next" id="nlNext" disabled>Nächste Aufgabe →</button>');
- const gateTypes={AND:{name:"UND",symbol:"∧",inputs:2,fn:v=>v[0]&v[1]},OR:{name:"ODER",symbol:"∨",inputs:2,fn:v=>v[0]|v[1]},XOR:{name:"XOR",symbol:"⊕",inputs:2,fn:v=>v[0]^v[1]},NOT:{name:"NICHT",symbol:"¬",inputs:1,fn:v=>v[0]?0:1},NAND:{name:"NAND",symbol:"⊼",inputs:2,fn:v=>(v[0]&v[1])?0:1},NOR:{name:"NOR",symbol:"⊽",inputs:2,fn:v=>(v[0]|v[1])?0:1},XNOR:{name:"XNOR",symbol:"⊙",inputs:2,fn:v=>v[0]===v[1]?1:0}};
- const rounds=[
-  {title:"Licht nur bei zwei aktiven Schaltern",prompt:"Die Lampe soll nur leuchten, wenn A UND B eingeschaltet sind.",target:"0001",g:[["G1","AND"]],s:{"G1:1":"A","G1:2":"B",L:"G1"},hint:"Das UND-Gatter braucht beide Schalter als Eingänge."},
-  {title:"Zwei Wege zum Licht",prompt:"Die Lampe soll leuchten, sobald mindestens einer der beiden Schalter eingeschaltet ist.",target:"0111",g:[["G1","OR"]],s:{"G1:1":"A","G1:2":"B",L:"G1"},hint:"Das ODER-Gatter reicht aus, wenn A oder B aktiv ist."},
-  {title:"Genau einer",prompt:"Die Lampe darf nur leuchten, wenn genau einer der beiden Schalter aktiv ist.",target:"0110",g:[["G1","XOR"]],s:{"G1:1":"A","G1:2":"B",L:"G1"},hint:"XOR liefert nur dann 1, wenn die Eingänge verschieden sind."},
-  {title:"Das verbotene Doppel",prompt:"Die Lampe soll nur dann AUS sein, wenn beide Schalter eingeschaltet sind.",target:"1110",g:[["G1","AND"],["G2","NOT"]],s:{"G1:1":"A","G1:2":"B","G2:1":"G1",L:"G2"},hint:"Erst UND, danach das Ergebnis mit NICHT umkehren."},
-  {title:"Nur absolute Ruhe",prompt:"Die Lampe leuchtet ausschließlich, wenn beide Schalter ausgeschaltet sind.",target:"1000",g:[["G1","OR"],["G2","NOT"]],s:{"G1:1":"A","G1:2":"B","G2:1":"G1",L:"G2"},hint:"ODER erkennt jedes aktive Signal. Danach musst du das Ergebnis umkehren."},
-  {title:"Gleicher Zustand",prompt:"Die Lampe leuchtet, wenn beide Schalter denselben Zustand haben – beide AUS oder beide AN.",target:"1001",g:[["G1","XOR"],["G2","NOT"]],s:{"G1:1":"A","G1:2":"B","G2:1":"G1",L:"G2"},hint:"XOR erkennt unterschiedliche Zustände. Drehe dieses Ergebnis um."},
-  {title:"Doppelte Umkehr",prompt:"Verwende alle drei Bauteile. Das Signal soll nach zwei Umkehrungen wieder dem UND-Ergebnis entsprechen.",target:"0001",g:[["G1","AND"],["G2","NOT"],["G3","NOT"]],s:{"G1:1":"A","G1:2":"B","G2:1":"G1","G3:1":"G2",L:"G3"},hint:"Zwei NICHT-Gatter hintereinander heben sich gegenseitig auf."},
-  {title:"Drei Stufen",prompt:"Die Lampe soll leuchten, wenn A und B beide aktiv sind oder wenn beide AUS sind.",target:"1001",g:[["G1","AND"],["G2","NOR"],["G3","OR"]],s:{"G1:1":"A","G1:2":"B","G2:1":"A","G2:2":"B","G3:1":"G1","G3:2":"G2",L:"G3"},hint:"Erzeuge einmal A UND B und parallel dazu A NOR B. Führe beide Ergebnisse zusammen."},
-  {title:"Signalfilter",prompt:"Die Lampe soll leuchten, wenn A aktiv ist, B aber AUS bleibt.",target:"0010",g:[["G1","NOT"],["G2","AND"]],s:{"G1:1":"B","G2:1":"A","G2:2":"G1",L:"G2"},hint:"Drehe B mit NICHT um und verknüpfe es anschließend mit A über UND."},
-  {title:"Meisterschaltung",prompt:"Die Lampe leuchtet, wenn genau einer der Schalter aktiv ist ODER wenn beide eingeschaltet sind. Verwende alle Bauteile.",target:"0111",g:[["G1","XOR"],["G2","AND"],["G3","OR"]],s:{"G1:1":"A","G1:2":"B","G2:1":"A","G2:2":"B","G3:1":"G1","G3:2":"G2",L:"G3"},hint:"Baue XOR und UND parallel. Das letzte ODER führt die Ergebnisse zusammen."}
- ];
- let level=0,done=false,earned=false,values={};
- const el=id=>root.querySelector("#"+id),inputs=[[0,0],[0,1],[1,0],[1,1]];
- const current=()=>rounds[level%rounds.length];
- function sourceOptions(selected){return '<option value="">— Signal wählen —</option>'+['A','B',...current().g.map(g=>g[0])].map(id=>'<option value="'+id+'" '+(selected===id?'selected':'')+'>'+(id==="A"?"Schalter A":id==="B"?"Schalter B":"Ausgang "+id)+'</option>').join("");}
- function render(){
-  const r=current();values={};
-  el("nlTitle").textContent=r.title;el("nlPrompt").textContent=r.prompt;el("nlLevel").textContent=(level+1)+" / "+rounds.length;
-  el("nlTarget").innerHTML=r.target.split("").map((v,i)=>'<span class="nl-target-bit"><small>'+["00","01","10","11"][i]+'</small><b>'+v+'</b></span>').join("");
-  el("nlGates").innerHTML=r.g.map(([id,type])=>{const t=gateTypes[type];return '<article class="nl-gate" data-gate="'+id+'"><div class="nl-gate-head"><span class="nl-gate-symbol">'+t.symbol+'</span><div><b>'+id+" · "+t.name+'</b><small>'+type+'-GATTER</small></div><span class="nl-gate-state" id="nlState'+id+'">—</span></div><div class="nl-gate-inputs">'+Array.from({length:t.inputs},(_,i)=>'<label><span>Eingang '+(i+1)+'</span><select data-wire="'+id+':'+(i+1)+'">'+sourceOptions("")+'</select></label>').join("")+'</div><div class="nl-gate-output"><span>OUT</span><b id="nlOut'+id+'">— — — —</b></div></article>';}).join("");
-  el("nlLampInput").innerHTML=sourceOptions("");
-  el("nlLampIcon").classList.remove("lit");el("nlNext").disabled=true;el("nlCheck").disabled=false;el("nlHint").disabled=false;el("nlFeedback").textContent="Verbinde die Eingänge aller Gatter und danach den Ausgang mit der Lampe.";
-  el("nlTestSummary").textContent="Noch nicht vollständig";done=false;earned=false;update();
+const schaltkreis=make("schaltkreis","Zahlenlogik","Logik & Rätsel","🔢","#254d58","Löse Futoshiki-Zahlenrätsel mit logischen Schlussfolgerungen.",(root,{finish})=>{
+ shell(root,"Zahlenlogik","Fülle das 5×5-Raster mit den Zahlen 1 bis 5. Jede Zahl darf pro Zeile und Spalte nur einmal vorkommen. Die Zeichen zwischen den Feldern zeigen, welche Zahl größer oder kleiner sein muss.",'<div class="fl-top"><label>Schwierigkeit <select id="flDifficulty"><option value="easy">Leicht</option><option value="normal" selected>Normal</option><option value="hard">Schwer</option></select></label><button class="secondary" id="flNew">Neues Rätsel</button></div><div class="fl-progress"><span>FELDER AUSGEFÜLLT</span><b id="flProgress">0 / 25</b></div><div class="fl-board-wrap"><div class="fl-board" id="flBoard" role="group" aria-label="Futoshiki Zahlenrätsel"></div></div><div class="fl-keypad" id="flKeys"><button type="button" data-num="1">1</button><button type="button" data-num="2">2</button><button type="button" data-num="3">3</button><button type="button" data-num="4">4</button><button type="button" data-num="5">5</button><button type="button" data-clear="1" class="fl-clear">⌫</button></div><p class="game-status fl-status" id="flStatus">Wähle ein leeres Feld und tippe eine Zahl.</p><div class="fl-actions"><button class="secondary" id="flHint">Hinweis</button><button class="primary" id="flCheck">Lösung prüfen</button></div><div class="fl-result" id="flResult" hidden></div>');
+ const N=5,all=[1,2,3,4,5],board=root.querySelector("#flBoard"),status=root.querySelector("#flStatus"),keys=root.querySelector("#flKeys");
+ const difficulty={easy:{givens:14,points:250},normal:{givens:10,points:450},hard:{givens:7,points:700}};
+ const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
+ function permutations(a){if(a.length<2)return [a.slice()];const out=[];a.forEach((v,i)=>permutations(a.filter((_,j)=>j!==i)).forEach(p=>out.push([v,...p])));return out;}
+ const rowPerms=permutations(all);
+ function makeSolution(){const rows=shuffle(all),cols=shuffle(all),nums=shuffle(all);return rows.map(r=>cols.map(c=>nums[(r+c)%N]));}
+ function countSolutions(givens,h,v,limit=2){
+  const candidates=Array.from({length:N},(_,r)=>rowPerms.filter(p=>{
+   for(let c=0;c<N;c++)if(givens[r][c]&&givens[r][c]!==p[c])return false;
+   for(let c=0;c<N-1;c++)if(h[r][c]&&(h[r][c]===1?p[c]>=p[c+1]:p[c]<=p[c+1]))return false;
+   return true;
+  }));
+  const used=Array(N).fill(0),chosen=[],solutions=[];
+  function walk(r){
+   if(solutions.length>=limit)return;
+   if(r===N){solutions.push(chosen.map(row=>row.slice()));return;}
+   for(const p of candidates[r]){
+    let ok=true;
+    for(let c=0;c<N;c++){
+     if(used[c]&(1<<p[c])){ok=false;break;}
+     if(r>0&&v[r-1][c]&&(v[r-1][c]===1?chosen[r-1][c]>=p[c]:chosen[r-1][c]<=p[c])){ok=false;break;}
+    }
+    if(!ok)continue;
+    for(let c=0;c<N;c++)used[c]|=1<<p[c];
+    chosen.push(p);walk(r+1);chosen.pop();
+    for(let c=0;c<N;c++)used[c]^=1<<p[c];
+    if(solutions.length>=limit)return;
+   }
+  }
+  walk(0);return solutions;
  }
- function evaluate(source,a,b,stack,wireMap){
-  if(source==="A")return a;if(source==="B")return b;
-  if(!source)return null;
-  if(stack.has(source))return null;
-  const gate=current().g.find(g=>g[0]===source);if(!gate)return null;
-  const [id,type]=gate,t=gateTypes[type],next=new Set(stack);next.add(id),vals=[];
-  for(let i=1;i<=t.inputs;i++){const v=evaluate(wireMap[id+":"+i],a,b,next,wireMap);if(v===null)return null;vals.push(v);}
-  return t.fn(vals);
+ function makePuzzle(){
+  const target=difficulty[root.querySelector("#flDifficulty").value].givens;
+  for(let attempt=0;attempt<80;attempt++){
+   const solution=makeSolution();
+   const h=Array.from({length:N},(_,r)=>Array.from({length:N-1},(_,c)=>Math.random()<.48?(solution[r][c]<solution[r][c+1]?1:-1):0));
+   const v=Array.from({length:N-1},(_,r)=>Array.from({length:N},(_,c)=>Math.random()<.48?(solution[r][c]<solution[r+1][c]?1:-1):0));
+   const puzzle=solution.map(row=>row.slice());
+   const cells=shuffle(Array.from({length:N*N},(_,i)=>i));
+   for(const i of cells){
+    const r=Math.floor(i/N),c=i%N,old=puzzle[r][c];
+    if(puzzle.flat().filter(Boolean).length<=target)break;
+    puzzle[r][c]=0;
+    if(countSolutions(puzzle,h,v,2).length!==1)puzzle[r][c]=old;
+   }
+   if(countSolutions(puzzle,h,v,2).length===1)return {solution,puzzle,h,v};
+  }
+  throw new Error("Ein eindeutiges Rätsel konnte nicht erzeugt werden.");
  }
- function wireMap(){const map={};root.querySelectorAll("[data-wire]").forEach(s=>map[s.dataset.wire]=s.value);return map;}
- function simulate(){
-  const map=wireMap(),lamp=el("nlLampInput").value,gateOut={};
-  const get=(src,a,b)=>{if(src==="A")return a;if(src==="B")return b;if(!src)return null;if(Object.prototype.hasOwnProperty.call(gateOut,src))return gateOut[src];return evaluate(src,a,b,new Set(),map);};
-  const rows=inputs.map(([a,b])=>{
-   const outs={};current().g.forEach(([id,type])=>{const t=gateTypes[type],vals=Array.from({length:t.inputs},(_,i)=>get(map[id+":"+(i+1)],a,b));outs[id]=vals.some(v=>v===null)?null:t.fn(vals);});
-   const result=get(lamp,a,b);
-   return {a,b,result,outs};
-  });
-  return {map,lamp,rows};
+ let puzzle,solution,h,v,selected=null,ended=false,hints=0;
+ function progress(){const n=puzzle.flat().filter(Boolean).length;root.querySelector("#flProgress").textContent=n+" / 25";}
+ function draw(){
+  board.innerHTML="";
+  board.style.gridTemplateColumns="repeat(4,minmax(0,1fr) 17px) minmax(0,1fr)";
+  board.style.gridTemplateRows="repeat(4,minmax(0,1fr) 17px) minmax(0,1fr)";
+  for(let r=0;r<N*2-1;r++)for(let c=0;c<N*2-1;c++){
+   const el=document.createElement("div");el.style.gridRow=String(r+1);el.style.gridColumn=String(c+1);
+   if(r%2===0&&c%2===0){
+    const rr=r/2,cc=c/2,b=document.createElement("button"),value=puzzle[rr][cc];
+    b.type="button";b.className="fl-cell"+(solution[rr][cc]&&givens[rr][cc]?" given":"")+(selected&&selected[0]===rr&&selected[1]===cc?" selected":"");
+    if(givens[rr][cc])b.classList.add("given");
+    b.textContent=value||"";b.disabled=ended||!!givens[rr][cc];b.setAttribute("aria-label","Zeile "+(rr+1)+", Spalte "+(cc+1)+", "+(value||"leer"));
+    b.onclick=()=>{selected=[rr,cc];draw();};el.replaceWith(b);
+   }else if(r%2===0&&c%2===1){
+    const sign=h[r/2][(c-1)/2];el.className="fl-sign";el.textContent=sign===1?"<":sign===-1?">":"";
+   }else if(r%2===1&&c%2===0){
+    const sign=v[(r-1)/2][c/2];el.className="fl-sign fl-vertical";el.textContent=sign===1?"<":sign===-1?">":"";
+   }else el.className="fl-gap";
+   board.appendChild(el);
+  }
+  progress();
  }
- function update(){
-  if(done)return;
-  const sim=simulate(),r=current(),missing=[];
-  r.g.forEach(([id,type])=>{const t=gateTypes[type];for(let i=1;i<=t.inputs;i++)if(!sim.map[id+":"+i])missing.push(id+" Eingang "+i);});
-  if(!sim.lamp)missing.push("Verbindung zur Lampe");
-  const used=new Set(),pending=sim.lamp?[sim.lamp]:[];
-  while(pending.length){const id=pending.pop();if(!id||id==="A"||id==="B"||used.has(id))continue;used.add(id);const gate=r.g.find(g=>g[0]===id);if(!gate)continue;for(let i=1;i<=gateTypes[gate[1]].inputs;i++){const src=sim.map[id+":"+i];if(src)pending.push(src);}}
-  const connected=r.g.every(g=>used.has(g[0]));
-  const got=sim.rows.map(row=>row.result===null?"–":row.result).join("");
-  el("nlTruth").innerHTML='<div class="nl-truth-row nl-truth-headrow"><span>A</span><span>B</span><span>IST</span><span>SOLL</span></div>'+sim.rows.map((row,i)=>'<div class="nl-truth-row"><span>'+row.a+'</span><span>'+row.b+'</span><b class="'+(row.result===Number(r.target[i])?'nl-match':'')+'">'+(row.result===null?'–':row.result)+'</b><b>'+r.target[i]+'</b></div>').join("");
-  r.g.forEach(([id])=>{const bits=sim.rows.map(row=>row.outs[id]===null?"–":row.outs[id]).join("");el("nlOut"+id).textContent=bits;el("nlState"+id).textContent=bits.includes("–")?"OFFEN":"AKTIV";});
-  const all=missing.length===0&&connected&&got===r.target;
-  el("nlTestSummary").textContent=missing.length?missing.length+" Verbindung(en) fehlen":got===r.target&&connected?"Alle Testfälle stimmen":"Schaltung prüfen";
-  el("nlLampIcon").classList.toggle("lit",sim.rows.some(row=>row.result===1));
-  if(all){el("nlFeedback").textContent="Perfekt! Deine Schaltung erfüllt alle vier Testfälle.";el("nlCheck").textContent="Geschafft!";el("nlNext").disabled=false;}
-  else if(missing.length)el("nlFeedback").textContent="Noch nicht fertig: "+missing.join(", ")+".";
-  else if(!connected)el("nlFeedback").textContent="Ein oder mehrere vorgegebene Gatter werden nicht für den Signalweg zur Lampe verwendet.";
-  else el("nlFeedback").textContent="Die Schaltung ist vollständig, aber die Ausgangswerte stimmen noch nicht. Vergleiche IST und SOLL.";
-  return all;
+ function check(showMessage=true){
+  if(ended)return false;
+  const empty=puzzle.flat().filter(x=>!x).length;
+  if(empty){if(showMessage)status.textContent=empty+" Felder sind noch leer. Fülle das Raster vollständig aus.";return false;}
+  for(let r=0;r<N;r++){
+   if(new Set(puzzle[r]).size!==N){status.textContent="In Zeile "+(r+1)+" kommt eine Zahl mehrfach vor.";return false;}
+  }
+  for(let c=0;c<N;c++){
+   const col=puzzle.map(row=>row[c]);
+   if(new Set(col).size!==N){status.textContent="In Spalte "+(c+1)+" kommt eine Zahl mehrfach vor.";return false;}
+  }
+  for(let r=0;r<N;r++)for(let c=0;c<N-1;c++)if(h[r][c]&&(h[r][c]===1?puzzle[r][c]>=puzzle[r][c+1]:puzzle[r][c]<=puzzle[r][c+1])){status.textContent="Die Ungleichung in Zeile "+(r+1)+" stimmt nicht.";return false;}
+  for(let r=0;r<N-1;r++)for(let c=0;c<N;c++)if(v[r][c]&&(v[r][c]===1?puzzle[r][c]>=puzzle[r+1][c]:puzzle[r][c]<=puzzle[r+1][c])){status.textContent="Die Ungleichung in Spalte "+(c+1)+" stimmt nicht.";return false;}
+  if(puzzle.some((row,r)=>row.some((n,c)=>n!==solution[r][c]))){status.textContent="Die Zahlen erfüllen noch nicht alle Regeln. Prüfe deine Einträge.";return false;}
+  ended=true;const base=difficulty[root.querySelector("#flDifficulty").value].points,points=Math.max(50,base-hints*35);
+  status.textContent="Geschafft! Das Zahlenrätsel ist korrekt gelöst. +"+points+" Punkte.";
+  board.querySelectorAll("button").forEach(b=>b.disabled=true);keys.querySelectorAll("button").forEach(b=>b.disabled=true);
+  root.querySelector("#flHint").disabled=true;root.querySelector("#flCheck").disabled=true;
+  const result=root.querySelector("#flResult");result.hidden=false;result.textContent="Rätsel gelöst · "+points+" Punkte · "+hints+" Hinweise";
+  finish(points);return true;
  }
- function check(){
-  if(done)return;
-  if(update()){done=true;earned=true;el("nlCheck").disabled=true;el("nlHint").disabled=true;el("nlNext").disabled=false;el("nlFeedback").textContent="Schaltung erfolgreich getestet! Alle vier Kombinationen stimmen. +"+(250+level*100)+" Punkte.";finish(250+level*100);}
-  else el("nlFeedback").textContent+=" Du kannst die Verbindungen jederzeit ändern und erneut testen.";
+ function newGame(){
+  const made=makePuzzle();solution=made.solution;h=made.h;v=made.v;puzzle=made.puzzle;givens=puzzle.map(row=>row.map(Boolean));
+  selected=null;ended=false;hints=0;root.querySelector("#flHint").disabled=false;root.querySelector("#flCheck").disabled=false;
+  root.querySelector("#flResult").hidden=true;root.querySelector("#flResult").textContent="";
+  keys.querySelectorAll("button").forEach(b=>b.disabled=false);status.textContent="Wähle ein leeres Feld und tippe eine Zahl.";
+  draw();
  }
- function reset(){if(done)return;render();}
- function hint(){el("nlFeedback").textContent="Tipp: "+current().hint;}
- function next(){if(!done)return;level++;render();}
- el("nlGates").addEventListener("change",update);el("nlLampInput").addEventListener("change",update);
- el("nlCheck").onclick=check;el("nlReset").onclick=reset;el("nlHint").onclick=hint;el("nlNext").onclick=next;
- render();
+ keys.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||ended||!selected)return;
+  const [r,c]=selected;if(givens[r][c])return;
+  if(b.dataset.num)puzzle[r][c]=Number(b.dataset.num);else if(b.dataset.clear)puzzle[r][c]=0;
+  draw();status.textContent="Eintrag übernommen. Du kannst ihn jederzeit ändern.";
+ });
+ root.querySelector("#flCheck").onclick=()=>check(true);
+ root.querySelector("#flHint").onclick=()=>{
+  if(ended)return;
+  const empty=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!puzzle[r][c])empty.push([r,c]);
+  if(!empty.length){status.textContent="Alle Felder sind gefüllt. Prüfe deine Lösung.";return;}
+  const cell=selected&&!puzzle[selected[0]][selected[1]]?selected:empty[Math.floor(Math.random()*empty.length)];
+  puzzle[cell[0]][cell[1]]=solution[cell[0]][cell[1]];givens[cell[0]][cell[1]]=true;selected=cell;hints++;draw();
+  status.textContent="Hinweis: Eine richtige Zahl wurde eingesetzt. Du kannst weiterrätseln.";
+ };
+ root.querySelector("#flNew").onclick=newGame;
+ root.querySelector("#flDifficulty").onchange=newGame;
+ newGame();
 });
 const terminalHacking=make("terminalHacking","Ödland-Terminal","Abenteuer","▣","#28533d","Hacke RobCo-Terminals mit Passwortversuchen, Zeichenrastern und Klammerpaaren.",(root,{finish})=>{
  shell(root,"Ödland-Terminal","Wie im klassischen Ödland-Terminal: Suche das richtige Passwort im Zeichenraster. Die Ähnlichkeit zeigt passende Zeichen an derselben Position. Klammerpaare können Duds entfernen oder Versuche auffüllen.",'<div class="wasteland-terminal"><div class="wt-top"><span>ROBCO INDUSTRIES (TM)</span><span id="wtRound">TERMINAL 01</span></div><div class="wt-screen"><div class="wt-banner">WELCOME TO ROBCO INDUSTRIES (TM) TERMLINK</div><div class="wt-meta">PASSWORT-SICHERHEITSPROTOKOLL · LEVEL <b id="wtLevel">1</b></div><div class="wt-log" id="wtLog" aria-live="polite"></div><div class="wt-grid" id="wtGrid"></div><div class="wt-feedback" id="wtFeedback">Wähle ein Passwort oder untersuche ein Klammerpaar.</div><div class="wt-lockout hidden" id="wtLockout" aria-live="assertive"><div class="wt-lockout-panel"><div class="wt-lockout-icon">▣</div><strong>TERMINAL GESPERRT</strong><span>SICHERHEITSPROTOKOLL AKTIVIERT</span><p id="wtLockoutText">Zugriff verweigert. Verbindung wird getrennt.</p><small>NEUES TERMINAL WIRD INITIALISIERT …</small></div></div></div><div class="wt-stats"><span>VERSUCHE <b id="wtTries">4</b></span><span>GEKNACKT <b id="wtSolved">0</b></span><span>PUNKTE <b id="wtScore">0</b></span></div><div class="wt-actions"><button class="secondary" id="wtStop">Sitzung beenden</button><button class="primary" id="wtNext" disabled>Nächstes Terminal →</button></div></div>');
