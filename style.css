@@ -689,3 +689,15 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .ws-segment{flex-basis:25%;min-height:0;transition:filter .12s}
 .ws-tube{cursor:pointer}
 .ws-tube:active .ws-glass{filter:brightness(1.18)}
+
+/* v71: neues Muster-Merken-Feld und vereinfachtes Zahlenlogik-Raster */
+.pattern-board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;width:min(100%,390px);margin:18px auto;aspect-ratio:1}
+.pattern-board .pattern-cell{width:100%;height:auto;min-width:0;min-height:0;border:1px solid #53617b;border-radius:10px;background:#283651;touch-action:manipulation}
+.pattern-board .pattern-cell.lit{background:#9a83ff;border-color:#c5b8ff;box-shadow:0 0 15px #8c7cff88}
+.pattern-board .pattern-cell.chosen{background:#287d70;border-color:#6ce0c0;box-shadow:inset 0 0 0 2px #6ce0c0}
+.pattern-board .pattern-cell.wrong{background:#a74350;border-color:#ff9da7}
+.pattern-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;max-width:390px;margin:12px auto}
+.logic-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;width:100%;aspect-ratio:1}
+.logic-grid .logic-cell{width:100%;height:auto;min-height:0;border-radius:7px;font-size:clamp(20px,6vw,29px);touch-action:manipulation}
+.logic-grid .logic-cell.selected{outline:3px solid #72d9b2;outline-offset:-3px}
+@media(max-width:420px){.pattern-board{gap:5px}.pattern-board .pattern-cell{border-radius:7px}}
