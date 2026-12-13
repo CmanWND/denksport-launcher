@@ -109,7 +109,23 @@ $("#editName").onclick=()=>{const current=localStorage.getItem("denkspiel_profil
 $("#soundToggle").textContent=sound?"🔊":"🔇";$("#soundToggle").onclick=()=>{sound=!sound;localStorage.setItem("denkspiel_sound",sound?"on":"off");$("#soundToggle").textContent=sound?"🔊":"🔇"};
 renderFilters();render();
 setupCloud();
-if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+if("serviceWorker"in navigator&&location.protocol.startsWith("http")){
+ let refreshing=false;
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{
+  if(!refreshing){refreshing=true;location.reload();}
+ });
+ navigator.serviceWorker.register("./sw.js?v=27",{updateViaCache:"none"}).then(reg=>{
+  reg.update().catch(()=>{});
+  if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
+  reg.addEventListener("updatefound",()=>{
+   const worker=reg.installing;
+   if(!worker)return;
+   worker.addEventListener("statechange",()=>{
+    if(worker.state==="installed"&&navigator.serviceWorker.controller&&reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
+   });
+  });
+ }).catch(()=>{});
+ }
 
 
 /* Cloud account + leaderboard */
