@@ -707,3 +707,22 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .sudoku-actions{display:grid;grid-template-columns:1fr 1.25fr;gap:9px;margin-top:12px}
 .sudoku-actions button{min-width:0}
 @media(max-width:420px){.sudoku-actions{grid-template-columns:1fr 1.1fr}.sudoku-actions button{padding:10px 7px;font-size:13px}}
+
+
+/* v73: zentrales Account-Einstiegsfenster und Menüpunkt */
+.account-menu-btn{padding:9px 13px;min-height:38px}
+.account-overlay{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#070b14d9;backdrop-filter:blur(10px)}
+.account-overlay.hidden{display:none}
+.account-dialog{width:min(100%,440px);padding:25px;border:1px solid #53627d;border-radius:22px;background:linear-gradient(145deg,#202d45,#151e30);box-shadow:0 24px 80px #0009}
+.account-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:12px}
+.account-dialog-head h2{margin:6px 0 0;font-size:25px}
+.account-close{font-size:23px;line-height:1}
+.account-intro,.account-status{color:var(--muted);font-size:13px;line-height:1.55;margin:10px 0 18px}
+.account-choice-actions,.account-actions{display:grid;gap:10px;margin-top:18px}
+.account-choice-actions button,.account-actions button{width:100%;min-height:46px}
+.guest-choice{padding:12px;border:1px solid #50627a;border-radius:12px;background:#ffffff08;color:#dce7f7;font-weight:750}
+.account-back{border:0;background:none;color:var(--b);font-weight:750;padding:6px 0;margin:0 0 8px}
+.account-fields{display:grid;gap:10px}
+.account-fields input{width:100%;min-width:0;padding:13px;border:1px solid var(--line);border-radius:11px;background:#101827;color:white;font:inherit}
+.account-fields input:focus{outline:2px solid #8277f3;outline-offset:1px}
+@media(max-width:420px){.account-dialog{padding:20px 17px;border-radius:18px}.top-actions{gap:6px}.account-menu-btn{padding:8px 10px;font-size:11px}}
