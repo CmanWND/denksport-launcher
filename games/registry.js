@@ -122,7 +122,7 @@ const sudoku=make("sudoku","Sudoku","Logik & Rätsel","🔢","#34465a","Fülle d
  generate();
 });
 const crossword=make("crossword","Kreuzworträtsel","Sprache","📝","#493b55","Ein echtes Kreuzworträtsel: Wörter kreuzen sich in einem gemeinsamen Gitter.",(root,{finish})=>{
- shell(root,"Kreuzworträtsel","Fülle das gemeinsame Rätselgitter. Waagerechte und senkrechte Wörter teilen sich Buchstaben.",'<div class="puzzle-controls"><label>Komplexität <select id="crosswordDifficulty"><option value="easy">Leicht · 5 Wörter</option><option value="normal" selected>Normal · 7 Wörter</option><option value="hard">Schwer · 9 Wörter</option></select></label><button class="secondary" id="crosswordNew">Neues Rätsel</button></div><div class="cw-layout"><div class="crossword-board" id="crosswordBoard" role="group" aria-label="Kreuzworträtselgitter"></div><div class="cw-clues"><section><h3>Waagerecht</h3><div id="crosswordAcross"></div></section><section><h3>Senkrecht</h3><div id="crosswordDown"></div></section></div></div><p class="game-status" id="crosswordStatus">Wähle einen Hinweis oder ein Feld und trage die Buchstaben ein.</p><div class="cw-actions"><button class="secondary" id="crosswordReveal">Buchstaben zeigen</button><button class="primary" id="crosswordCheck">Lösung prüfen</button></div>');
+ shell(root,"Kreuzworträtsel","Fülle das gemeinsame Rätselgitter. Waagerechte und senkrechte Wörter teilen sich Buchstaben.",'<div class="puzzle-controls"><label>Komplexität <select id="crosswordDifficulty"><option value="easy">Leicht · 5 Wörter</option><option value="normal" selected>Normal · 7 Wörter</option><option value="hard">Schwer · 9 Wörter</option></select></label><button class="secondary" id="crosswordNew">Neues Rätsel</button></div><div class="cw-layout"><div class="crossword-board" id="crosswordBoard" role="group" aria-label="Kreuzworträtselgitter"></div><div class="cw-clues"><section><h3>Waagerecht</h3><div id="crosswordAcross"></div></section><section><h3>Senkrecht</h3><div id="crosswordDown"></div></section></div></div><p class="game-status" id="crosswordStatus">Wähle einen Hinweis oder ein Feld und trage die Buchstaben ein.</p><div class="cw-actions"><button class="secondary" id="crosswordReveal">1 Buchstabe als Hinweis</button><button class="primary" id="crosswordCheck">Lösung prüfen</button></div>');
  const bank=[
   {w:"PLANET",c:"Himmelskörper auf einer Umlaufbahn um einen Stern."},{w:"KOMPASS",c:"Zeigt zuverlässig die Himmelsrichtungen."},{w:"BRUECKE",c:"Verbindet zwei Ufer oder getrennte Wege."},{w:"GARTEN",c:"Hier wachsen Blumen, Kräuter und Gemüse."},{w:"KAMERA",c:"Gerät zum Aufnehmen von Bildern."},{w:"SCHNECKE",c:"Weichtier, das sein Haus meist mit sich trägt."},{w:"GALAXIE",c:"Riesige Ansammlung aus Sternen und Gas."},{w:"KALENDER",c:"Ordnet Tage, Wochen und Monate."},{w:"ABENTEUER",c:"Erlebnisreiche und oft unerwartete Unternehmung."},{w:"BIBLIOTHEK",c:"Ort, an dem Bücher ausgeliehen werden."},{w:"REGENBOGEN",c:"Farbiges Lichtband am Himmel."},{w:"WANDERUNG",c:"Längere Strecke, die man zu Fuß zurücklegt."},{w:"ALGORITHMUS",c:"Eindeutige Schrittfolge zur Lösung eines Problems."},{w:"FREQUENZ",c:"Anzahl der Wiederholungen pro Zeiteinheit."},{w:"SYMMETRIE",c:"Ausgewogenes Verhältnis entsprechender Teile."},{w:"THERMIK",c:"Aufsteigende warme Luft, die Segelflieger nutzen."},{w:"KATALYSATOR",c:"Beschleunigt eine chemische Reaktion."},{w:"KOORDINATE",c:"Zahlenwert zur Bestimmung einer Position."},{w:"RESILIENZ",c:"Psychische Widerstandskraft gegenüber Belastungen."},{w:"KRYPTON",c:"Edelgas mit dem Elementsymbol Kr."},{w:"MOSAIK",c:"Bild aus vielen kleinen Steinchen oder Teilen."},{w:"VEKTOR",c:"Mathematische Größe mit Betrag und Richtung."},{w:"SYNTAX",c:"Regeln für den Aufbau gültiger Ausdrücke."},{w:"OZEAN",c:"Sehr großes zusammenhängendes Meer."},{w:"QUARZ",c:"Häufiges Mineral, oft Bestandteil von Gestein."},{w:"IMPULS",c:"Kurzer Anstoß oder entscheidender Denkanstoß."},{w:"MODUL",c:"Eigenständiger Baustein eines größeren Systems."},{w:"VOLUMEN",c:"Räumlicher Inhalt eines Körpers."},{w:"KONTEXT",c:"Zusammenhang, in dem eine Aussage steht."},{w:"DYNAMIK",c:"Lehre von Kräften und Bewegungen."},{w:"PRISMA",c:"Körper, der Licht brechen kann."},{w:"MATRIX",c:"Rechteckiges Schema aus Zeilen und Spalten."}
  ];
@@ -282,8 +282,18 @@ const crossword=make("crossword","Kreuzworträtsel","Sprache","📝","#493b55","
  };
  root.querySelector("#crosswordReveal").onclick=()=>{
   if(ended)return;
-  cells.forEach(c=>c.input.value=c.data.letter);
-  root.querySelector("#crosswordStatus").textContent="Lösung eingeblendet. Prüfe das ausgefüllte Gitter.";
+  const activeCells=active?cells.filter(c=>active.word.split("").some((_,k)=>c.x===active.x+(active.dir==="across"?k:0)&&c.y===active.y+(active.dir==="down"?k:0))):[];
+  const blanks=activeCells.filter(c=>!c.input.value);
+  const candidates=blanks.length?blanks:cells.filter(c=>!c.input.value);
+  if(!candidates.length){
+   root.querySelector("#crosswordStatus").textContent="Alle Buchstaben sind bereits eingetragen. Prüfe jetzt deine Lösung.";
+   return;
+  }
+  const chosen=candidates[Math.floor(Math.random()*candidates.length)];
+  chosen.input.value=chosen.data.letter;
+  chosen.input.parentElement.classList.add("cw-hint");
+  chosen.input.focus();
+  root.querySelector("#crosswordStatus").textContent="Ein Buchstabe als Hinweis: Feld "+(chosen.x+1)+", "+(chosen.y+1)+" wurde ergänzt.";
  };
  start();
 });
