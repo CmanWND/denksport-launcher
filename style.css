@@ -146,3 +146,91 @@ main{max-width:1240px;padding-top:22px}
 @media(max-width:520px){.logic-board{padding:13px 6px}.logic-nodes{gap:12px 9px}.logic-node{flex:1 1 125px;min-width:0;min-height:104px;padding:8px 7px}.logic-symbol{width:30px;height:30px;font-size:21px}.logic-node-head b{font-size:11px}.logic-port{min-width:34px;padding:4px 5px}.logic-controls button{min-width:110px}}
 /* Alte Leitungsarme des früheren Spiels werden nicht mehr verwendet. */
 .circuit-arm{display:none!important}
+
+
+/* DenkSport – konsistentes, luftiges Gesamtdesign */
+:root{--bg:#0b1220;--panel:#121d2e;--line:#26374d;--text:#edf3fb;--muted:#91a2b8;--b:#68dfc0}
+body{background:radial-gradient(ellipse at 12% 0%,#1b3150 0,transparent 36%),linear-gradient(180deg,#0b1220,#0d1625 58%,#0a111d);color:var(--text)}
+.topbar{position:sticky;top:0;z-index:20;background:#0b1422eF;border-bottom:1px solid #293a50;backdrop-filter:blur(16px);padding:13px max(18px,calc((100vw - 1180px)/2))}
+.brand{letter-spacing:.08em}.brand .mark{display:grid;place-items:center;width:37px;height:37px;border:1px solid #3c6171;border-radius:12px;background:linear-gradient(145deg,#244b59,#1a2c46);color:#8df2d2}
+main{max-width:1180px;padding:26px 22px 70px}
+.hero{border:1px solid #30445c;border-radius:24px;background:linear-gradient(120deg,#172b43,#14263a 55%,#1a3444);box-shadow:0 18px 50px #0003;padding:32px 36px}
+.hero h1{letter-spacing:-.045em}.hero p{max-width:460px;color:#b1c2d4}
+.section-head{margin:30px 0 15px;align-items:end}.section-head h2{letter-spacing:-.025em}
+.toolbar{padding:12px;border:1px solid var(--line);border-radius:16px;background:#111d2c;gap:12px}
+.filters{gap:7px}.filter-btn,.filters button{border-radius:999px}
+.game-grid,.game-group-grid{gap:13px}
+.game-card{position:relative;min-height:166px;border:1px solid #2b3d53;border-radius:17px;background:linear-gradient(155deg,#17263a,#111d2e);box-shadow:0 7px 22px #0002;transition:transform .18s,border-color .18s,background .18s}
+.game-card:hover{transform:translateY(-3px);border-color:#5a9a94;background:linear-gradient(155deg,#1c3447,#142538)}
+.game-card h3{letter-spacing:-.02em}.game-card p{color:#9eafc3}
+.game-icon{border:1px solid #ffffff12;border-radius:13px;background:#ffffff0b}
+.card-bottom{border-top:1px solid #ffffff12;padding-top:10px;color:#7fe4c3}
+.stats,.profile-panel,.achievements-panel,.challenges-panel,.daily-panel,.cloud-panel,.leaderboard-panel{border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#142236,#101a2a);box-shadow:0 10px 28px #0002}
+.stats{padding:16px}.stats>div{padding:6px}
+.profile-panel,.cloud-panel,.leaderboard-panel{padding:22px}
+.daily-panel{padding:22px}
+button,input,select{font-family:inherit}
+.primary{border:1px solid #6be2c0;background:linear-gradient(135deg,#35b998,#278b83);color:#071b1c;font-weight:800;box-shadow:0 5px 16px #2bb99b22}
+.primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.secondary{border:1px solid #344a61;background:#1a2a3e;color:#dce8f4}
+input,select{border-color:#34475d!important;background:#101c2c!important;color:var(--text)!important}
+.game-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px}
+.back-btn{border:1px solid #344a61;border-radius:12px;background:#17263a;color:#dce8f4;padding:10px 14px}
+.game-shell{padding:clamp(16px,3vw,28px);border:1px solid #2d4159;border-radius:22px;background:linear-gradient(145deg,#142338,#101a29);box-shadow:0 18px 48px #0003}
+.game-shell>h2{font-size:clamp(24px,4vw,34px);letter-spacing:-.035em}
+.game-desc{max-width:700px;color:#aabbd0;line-height:1.55}
+@media(max-width:700px){main{padding:14px 13px 48px}.hero{padding:22px 19px;border-radius:18px}.toolbar{padding:10px}.game-card{border-radius:14px}.stats{gap:8px}.profile-panel,.cloud-panel,.leaderboard-panel,.daily-panel{padding:15px}.game-shell{padding:15px;border-radius:17px}}
+
+/* Logik-Labor – geordneter Schaltplan und geführte Bedienung */
+.logic-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(230px,.8fr);gap:15px;align-items:start;margin-top:16px}
+.logic-main,.logic-aside{min-width:0}
+.logic-task{margin:0 0 13px;padding:17px 18px;border:1px solid #30465e;border-radius:16px;background:linear-gradient(135deg,#182b40,#142337)}
+.logic-task-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.logic-kicker{font-size:9px;letter-spacing:.16em;font-weight:900;color:#83d9c3}
+.logic-level{padding:5px 9px;border:1px solid #3c5a70;border-radius:20px;color:#a9c5d6;font-size:10px}
+.logic-task strong{display:block;font-size:17px}
+.logic-task p{font-size:13px;color:#afc0d2;line-height:1.5}
+.logic-target{gap:6px;margin-top:12px}
+.logic-target>span{font-size:9px;letter-spacing:.12em;font-weight:900;color:#8ca5ba}
+.logic-target b{width:29px;height:29px;border-radius:8px;background:#1d3b39;border-color:#3a9079}
+.logic-target small{font-size:10px;color:#8fa4b8}
+.logic-board{position:relative;min-height:310px;padding:22px 15px;border:1px solid #30475f;border-radius:17px;background:radial-gradient(ellipse at 50% 35%,#1b3348,#0d1928 76%);overflow-x:auto;overflow-y:hidden}
+.logic-nodes{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));grid-auto-flow:row;align-items:center;gap:14px 22px;min-width:520px;min-height:265px}
+.logic-node{min-width:0;min-height:105px;padding:12px;border:1px solid #3b526a;border-radius:14px;background:linear-gradient(150deg,#1b3045,#15263a);box-shadow:0 8px 18px #0003}
+.logic-node.source{grid-column:1;border-color:#987c48;background:linear-gradient(145deg,#393321,#252b2c)}
+.logic-node.source:nth-child(2){grid-column:1}
+.logic-node.gate{grid-column:2}
+.logic-node.lamp{grid-column:3;border-color:#b69b4c;background:linear-gradient(145deg,#39351f,#292b27)}
+.logic-node.logic-active{border-color:#48c69a;box-shadow:0 0 0 1px #48c69a55,0 8px 18px #0003}
+.logic-node-head{gap:10px}.logic-symbol{width:38px;height:38px;border-radius:11px;background:#2b455b;color:#baf1dc}
+.logic-node-head b{font-size:12px}.logic-node-head small{font-size:9px;letter-spacing:.12em}
+.logic-ports{margin-top:13px;align-items:center}
+.logic-port{min-width:43px;min-height:30px;border-radius:8px;font-size:9px;transition:background .15s,border-color .15s}
+.logic-port.output{border-color:#368e72;background:#174b3a;color:#baf6d9}
+.logic-port.input{background:#263b50}
+.logic-port.chosen{outline:2px solid #f1d36b;outline-offset:2px;background:#594b24;color:#fff0a8}
+.logic-port.connected{border-color:#43bd8a;background:#1b503d;color:#c5ffe1}
+.logic-wires{z-index:1;overflow:visible}
+.logic-wire{stroke:#53d9aa;stroke-width:3.2;opacity:.92;filter:drop-shadow(0 0 4px #36d99a66)}
+.logic-controls{display:grid;gap:9px;margin:12px 0}
+.logic-hint{min-height:38px;padding:11px 13px;border:1px solid #29465a;background:#112538;color:#b9d1df;font-size:12px}
+.logic-buttons{display:flex;gap:8px}.logic-buttons button{flex:1}
+.logic-status{padding:12px;border-radius:10px}
+.logic-next{width:100%;margin-top:7px}
+.logic-aside{display:grid;gap:12px}
+.logic-truth{margin:0;padding:16px;border:1px solid #30465e;border-radius:15px;background:#142338}
+.logic-truth>strong{font-size:14px}.logic-truth>p{margin:5px 0 12px;color:#91a6ba;font-size:11px;line-height:1.45}
+.logic-truth-row{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.logic-truth-row span,.logic-truth-row b{padding:9px 3px;border:1px solid #263b51;background:#192b40;font-size:12px}
+.logic-truth-row:first-child span{border:0;background:transparent}
+.logic-truth-row .truth-match{border-color:#367b65;background:#194536;color:#b4f4d5}
+.logic-aside .circuit-reference{margin:0;padding:13px;border-color:#30465e;background:#142338}
+.logic-aside .circuit-reference-grid{grid-template-columns:1fr}
+.logic-key{display:grid;gap:9px;padding:14px;border:1px solid #30465e;border-radius:14px;background:#142338;color:#a9bbcc;font-size:11px}
+.logic-key>b{color:#edf4fa;font-size:13px}
+.logic-key span{display:flex;align-items:center;gap:8px}
+.logic-key i{width:9px;height:9px;border-radius:50%;background:#48d6a5}
+.logic-key .key-out{background:#47c99b}.logic-key .key-in{background:#68839d}.logic-key .key-live{background:#a4f3d0;box-shadow:0 0 8px #48d6a5}
+.logic-next:disabled{opacity:.42;filter:grayscale(.4);cursor:not-allowed}
+@media(max-width:850px){.logic-layout{grid-template-columns:1fr}.logic-aside{grid-template-columns:repeat(2,minmax(0,1fr))}.logic-key{grid-column:1/-1}}
+@media(max-width:560px){.logic-board{min-height:285px;padding:14px 8px}.logic-nodes{min-width:500px;gap:10px 14px}.logic-node{min-height:96px;padding:9px}.logic-aside{grid-template-columns:1fr}.logic-key{grid-column:auto}.logic-task{padding:14px}.logic-buttons button{font-size:11px;padding:9px 7px}}
