@@ -579,7 +579,7 @@ const schaltkreis=make("schaltkreis","Zahlenlogik","Logik & Rätsel","🔢","#25
   }
   return {solution,puzzle,h,v};
  }
- let puzzle,solution,h,v,selected=null,ended=false,hints=0;
+ let puzzle,solution,h,v,givens,selected=null,ended=false,hints=0;
  function progress(){const n=puzzle.flat().filter(Boolean).length;root.querySelector("#flProgress").textContent=n+" / 25";}
  function draw(){
   board.innerHTML="";
