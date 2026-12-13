@@ -1,3 +1,4 @@
+import { supabase, isConfigured } from "./supabase.js";
 import { games } from "./games/registry.js";
 const $=s=>document.querySelector(s),home=$("#homeView"),gameView=$("#gameView"),grid=$("#gameGrid"),mount=$("#gameMount");
 let sound=true,activeCategory="Alle",dailyMode=false,activeChallenge=null;
@@ -63,7 +64,7 @@ function openGame(id,mode=null){
   set("played",get("played")+1);set("played_"+id,get("played_"+id)+1);
   set("total_points",get("total_points")+points);set("xp",get("xp")+xpEarned);
   if(points>get("best_"+id))set("best_"+id,points);
-  render();const newLevel=levelInfo().level;
+  render();queueCloudRun(id,points,xpEarned);const newLevel=levelInfo().level;
   const result=document.createElement("p");result.className="result-points";
   result.textContent="+"+points.toLocaleString("de-DE")+" Punkte · +"+xpEarned+" XP"+(bonus?" · Bonus: "+bonus+" Punkte":"")+(newLevel>oldLevel?" · LEVELAUFSTIEG! Level "+newLevel:"");
   mount.querySelector(".game-shell")?.appendChild(result);
@@ -78,4 +79,21 @@ $("#dailyBtn").onclick=()=>openGame(dailyGame().id,"daily");$("#backBtn").onclic
 $("#editName").onclick=()=>{const current=localStorage.getItem("denkspiel_profile_name")||"Spieler";const next=prompt("Wie möchtest du im DenkSpiel heißen?",current);if(next!==null){const clean=next.trim().slice(0,22);if(clean){localStorage.setItem("denkspiel_profile_name",clean);renderProfile();}}};
 $("#soundToggle").onclick=()=>{$("#soundToggle").textContent=(sound=!sound)?"🔊":"🔇"};
 renderFilters();render();
+setupCloud();
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+
+
+/* Cloud account + leaderboard */
+let cloudUser=null;
+const pendingKey="denkspiel_pending_runs";
+const pendingRuns=()=>{try{return JSON.parse(localStorage.getItem(pendingKey)||"[]")}catch{return []}};
+function savePending(list){localStorage.setItem(pendingKey,JSON.stringify(list));}
+function cloudStatus(message){const el=$("#cloudStatus");if(el)el.textContent=message;}
+function setCloudLoggedIn(user){cloudUser=user;$("#cloudLogin").classList.toggle("hidden",!!user);$("#cloudRegister").classList.toggle("hidden",!!user);$("#cloudLogout").classList.toggle("hidden",!user);$("#cloudEmail").classList.toggle("hidden",!!user);$("#cloudPassword").classList.toggle("hidden",!!user);$("#cloudUsername").classList.toggle("hidden",!!user);if(user)cloudStatus("Angemeldet als "+user.email+" · Synchronisierung aktiv");}
+async function syncPendingRuns(){if(!cloudUser)return;let queue=pendingRuns();if(!queue.length)return;const sent=[];for(const run of queue){const {error}=await supabase.from("game_runs").insert({id:run.id,user_id:cloudUser.id,game_id:run.game_id,points:run.points,xp:run.xp});if(!error||error.code==="23505")sent.push(run.id);else{cloudStatus("Synchronisierung wartet: "+error.message);break;}}savePending(queue.filter(r=>!sent.includes(r.id)));}
+async function queueCloudRun(gameId,points,xp){const run={id:crypto.randomUUID(),game_id:gameId,points,xp};const q=pendingRuns();q.push(run);savePending(q);if(cloudUser){await syncPendingRuns();await loadCloudProfile();await loadLeaderboard();}}
+async function loadCloudProfile(){if(!cloudUser)return;const {data,error}=await supabase.from("profiles").select("username,total_points,xp,played").eq("id",cloudUser.id).single();if(error){cloudStatus("Profil konnte nicht geladen werden: "+error.message);return;}set("total_points",Math.max(get("total_points"),Number(data.total_points||0)));set("xp",Math.max(get("xp"),Number(data.xp||0)));set("played",Math.max(get("played"),Number(data.played||0)));if(data.username)localStorage.setItem("denkspiel_profile_name",data.username);render();cloudStatus("Angemeldet als "+cloudUser.email+" · Fortschritt synchronisiert");}
+async function loadLeaderboard(){if(!isConfigured)return;const el=$("#leaderboardList");const {data,error}=await supabase.from("profiles").select("username,total_points,xp").order("total_points",{ascending:false}).limit(10);if(error){el.textContent="Bestenliste nicht verfügbar: "+error.message;return;}if(!data.length){el.textContent="Noch keine Spieler in der Bestenliste.";return;}el.innerHTML=data.map((p,i)=>'<div class="leader-row"><span class="leader-rank">'+(i+1)+'</span><strong>'+escapeCloudText(p.username||"Spieler")+'</strong><span>'+Number(p.total_points||0).toLocaleString("de-DE")+' Pkt.</span><small>Level '+(Math.floor(Number(p.xp||0)/500)+1)+'</small></div>').join("");}
+function escapeCloudText(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function activateCloudSession(user){setCloudLoggedIn(user);if(!user)return;const q=pendingRuns();const pendingPoints=q.reduce((n,r)=>n+Number(r.points||0),0),pendingXp=q.reduce((n,r)=>n+Number(r.xp||0),0),pendingPlayed=q.length;const {error:importError}=await supabase.rpc("import_legacy_progress",{p_username:localStorage.getItem("denkspiel_profile_name")||"Spieler",p_total_points:Math.max(0,get("total_points")-pendingPoints),p_xp:Math.max(0,get("xp")-pendingXp),p_played:Math.max(0,get("played")-pendingPlayed)});if(importError){cloudStatus("Cloud-Verbindung: "+importError.message);return;}await syncPendingRuns();await loadCloudProfile();await loadLeaderboard();}
+async function setupCloud(){if(!isConfigured){cloudStatus("Cloud noch nicht verbunden: Supabase-Projekt und öffentliche Zugangsdaten müssen einmalig eingetragen werden.");$("#cloudLogin").disabled=true;$("#cloudRegister").disabled=true;return;}$("#cloudLogin").onclick=async()=>{const {data,error}=await supabase.auth.signInWithPassword({email:$("#cloudEmail").value.trim(),password:$("#cloudPassword").value});if(error){cloudStatus(error.message);return;}await activateCloudSession(data.user);};$("#cloudRegister").onclick=async()=>{const username=$("#cloudUsername").value.trim().slice(0,22)||"Spieler";const {data,error}=await supabase.auth.signUp({email:$("#cloudEmail").value.trim(),password:$("#cloudPassword").value,options:{data:{username}}});if(error){cloudStatus(error.message);return;}if(data.session)await activateCloudSession(data.user);else cloudStatus("Registrierung erfolgreich. Bitte bestätige deine E-Mail und melde dich danach an.");};$("#cloudLogout").onclick=async()=>{await supabase.auth.signOut();setCloudLoggedIn(null);cloudStatus("Du bist abgemeldet. Deine lokalen Spielstände bleiben erhalten.");};$("#refreshLeaderboard").onclick=loadLeaderboard;const {data}=await supabase.auth.getSession();if(data.session)await activateCloudSession(data.session.user);else setCloudLoggedIn(null);await loadLeaderboard();}
