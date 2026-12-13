@@ -607,3 +607,12 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 
 .tile2048.merged span{animation:g2048-merge 180ms cubic-bezier(.15,1.4,.35,1)}
 @keyframes g2048-merge{0%{transform:scale(.72);filter:brightness(1.5)}100%{transform:scale(1);filter:brightness(1)}}
+
+/* Kompakte Spielsuche: standardmäßig nur das Lupen-Symbol */
+.search-control{display:flex;align-items:center;gap:8px;margin-left:auto}
+.search-toggle{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:11px;background:#192235;color:var(--text);font-size:23px;line-height:1}
+.search-toggle:hover{border-color:var(--b);background:#43d8c510}
+.search-control input{width:min(230px,42vw);padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:#192235;color:var(--text);font:inherit}
+.search-control input:focus{outline:2px solid #8277f3;outline-offset:1px}
+.search-control input[hidden]{display:none}
+@media(max-width:700px){.search-control{margin-left:0}.search-control.expanded{width:100%}.search-control.expanded input{width:auto;flex:1;min-width:0}}
