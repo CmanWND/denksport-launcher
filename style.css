@@ -488,3 +488,26 @@ input,select{border-color:#34475d!important;background:#101c2c!important;color:v
 .wm-tools{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px 0}
 .wm-tools button{font-size:11px;padding:8px 11px}
 .wm-tools button:disabled{opacity:.4}
+
+
+/* Blockwerk – stabiles Raster und echtes Drag & Drop */
+.bp-board-wrap{width:100%;display:flex;justify-content:center;overflow:visible;margin:14px auto}
+.bp-board{width:min(100%,440px);aspect-ratio:1/1;box-sizing:border-box;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));gap:clamp(2px,0.8vw,5px);padding:clamp(5px,1.4vw,9px);background:var(--surface-2);border:1px solid var(--border);border-radius:14px;touch-action:pan-y;flex:none}
+.bp-cell{display:block;width:100%;height:100%;min-width:0;min-height:0;box-sizing:border-box;border:1px solid var(--border);border-radius:clamp(2px,0.7vw,5px);background:var(--surface)}
+.bp-cell.occupied{background:#83a76d;border-color:#83a76d}
+.bp-cell.preview{background:#b4d995;border-color:#d6f4bd;box-shadow:inset 0 0 0 1px #e4ffd0}
+.bp-cell.invalid{background:#a94c4c;border-color:#e98a8a}
+.bp-tray-label{margin:18px 0 8px;text-align:center;font-size:11px;letter-spacing:.13em;color:var(--muted);font-weight:800}
+.bp-pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch;min-height:116px}
+.bp-piece{min-width:0;min-height:108px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;padding:10px 4px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);touch-action:none;user-select:none;-webkit-user-select:none}
+.bp-piece.selected,.bp-piece:active{border-color:var(--accent);background:var(--surface)}
+.bp-piece.dragging{opacity:.35}
+.bp-piece.used{opacity:.35;font-size:12px}
+.bp-piece small{font-size:10px;color:var(--muted);pointer-events:none}
+.bp-mini,.bp-drag-ghost{display:grid;grid-template-columns:repeat(var(--piece-w),clamp(12px,3.8vw,18px));grid-template-rows:repeat(var(--piece-h),clamp(12px,3.8vw,18px));gap:3px;pointer-events:none}
+.bp-mini i,.bp-drag-ghost i{width:100%;height:100%;border-radius:3px;background:transparent}
+.bp-mini i.filled,.bp-drag-ghost i.filled{background:#83a76d;border:1px solid #a9c891;box-sizing:border-box}
+.bp-drag-ghost{position:fixed;z-index:99999;transform:translate(-50%,-50%);padding:8px;background:rgba(22,31,29,.92);border:1px solid #b4d995;border-radius:8px;box-shadow:0 8px 28px #0008;pointer-events:none}
+.bp-drag-ghost i.filled{background:#a4cf7f}
+#bpCancel{display:block;margin:10px auto}
+@media(max-width:480px){.bp-board{width:min(100%,calc(100vw - 42px));gap:3px;padding:6px}.bp-pieces{gap:7px;min-height:100px}.bp-piece{min-height:96px}.bp-mini{gap:2px}}
