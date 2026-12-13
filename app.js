@@ -2,7 +2,7 @@ import { games } from "./games/registry.js";
 const $=s=>document.querySelector(s),home=$("#homeView"),gameView=$("#gameView"),grid=$("#gameGrid"),mount=$("#gameMount");
 let sound=true,activeCategory="Alle",dailyMode=false;
 const get=k=>Number(localStorage.getItem("denkspiel_"+k)||0),set=(k,v)=>localStorage.setItem("denkspiel_"+k,v);
-const today=()=>new Date().toLocaleDateString("en-CA");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
 const categories=["Alle",...new Set(games.map(g=>g.category))];
 const dailyIndex=()=>{const d=new Date();const start=new Date(d.getFullYear(),0,0);const day=Math.floor((d-start)/86400000);return day%games.length;};
 const dailyGame=()=>games[dailyIndex()];
