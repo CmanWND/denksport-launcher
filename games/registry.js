@@ -566,7 +566,7 @@ const terminalHacking=make("terminalHacking","Ödland-Terminal","Abenteuer","▣
  let round=0,score=0,solved=0,tries=4,secret="",ended=false,waiting=false,advanceTimer=0,words=[],duds=[],usedPairs=new Set(),usedPasswords=new Set();
  const log=root.querySelector("#wtLog"),grid=root.querySelector("#wtGrid"),feedback=root.querySelector("#wtFeedback"),next=root.querySelector("#wtNext"),lockout=root.querySelector("#wtLockout"),lockoutText=root.querySelector("#wtLockoutText");
  const pick=a=>a[Math.floor(Math.random()*a.length)];
- function updateStats(){root.querySelector("#wtTries").textContent=tries;updateStats();const counter=[...log.querySelectorAll("div")].find(el=>el.textContent.startsWith("VERSUCHE VERBLEIBEND:"));if(counter)counter.textContent="VERSUCHE VERBLEIBEND: "+tries;}
+ function updateStats(){root.querySelector("#wtTries").textContent=tries;root.querySelector("#wtSolved").textContent=solved;root.querySelector("#wtScore").textContent=score;const counter=[...log.querySelectorAll("div")].find(el=>el.textContent.startsWith("VERSUCHE VERBLEIBEND:"));if(counter)counter.textContent="VERSUCHE VERBLEIBEND: "+tries;}
  const likeness=(a,b)=>[...a].filter((ch,i)=>ch===b[i]).length;
  function finishSession(message){if(ended)return;ended=true;clearTimeout(advanceTimer);next.disabled=true;grid.querySelectorAll("button").forEach(b=>b.disabled=true);feedback.textContent=message+" · Sitzung beendet.";root.querySelector("#wtStop").disabled=true;}
  function newTerminal(){
@@ -595,7 +595,7 @@ const terminalHacking=make("terminalHacking","Ödland-Terminal","Abenteuer","▣
   if(ended||waiting||tries<=0||!words.includes(word)||!duds.includes(word)&&word!==secret)return;
   const match=likeness(word,secret);tries--;updateStats();
   const line=document.createElement("div");line.className="wt-line";line.textContent="> "+word+"  // LIKENESS: "+match;log.appendChild(line);button.disabled=true;
-  if(word===secret){solved++;const earned=180+round*35+tries*45;score+=earned;finish(earned);root.querySelector("#wtSolved").textContent=solved;root.querySelector("#wtScore").textContent=score;feedback.textContent="ZUGRIFF GEWÄHRT · +"+earned+" PUNKTE · NEUES TERMINAL IN 1 SEKUNDE …";waiting=true;next.disabled=true;log.insertAdjacentHTML("beforeend","<div class='wt-success'>> PASSWORD ACCEPTED. WELCOME BACK.</div>");advanceTimer=setTimeout(()=>{if(!ended&&waiting)newTerminal();},1000);}
+  if(word===secret){solved++;const earned=180+round*35+tries*45;score+=earned;finish(earned);updateStats();feedback.textContent="ZUGRIFF GEWÄHRT · +"+earned+" PUNKTE · NEUES TERMINAL IN 1 SEKUNDE …";waiting=true;next.disabled=true;log.insertAdjacentHTML("beforeend","<div class='wt-success'>> PASSWORD ACCEPTED. WELCOME BACK.</div>");advanceTimer=setTimeout(()=>{if(!ended&&waiting)newTerminal();},1000);}
   else if(tries===0){log.insertAdjacentHTML("beforeend","<div class='wt-fail'>> TERMINAL LOCKOUT. PASSWORT: "+secret+"</div>");feedback.textContent="Zugriff verweigert.";waiting=true;grid.classList.add("wt-disabled");grid.querySelectorAll("button").forEach(b=>b.disabled=true);lockoutText.textContent="Passwort falsch: "+secret+" · Alle Zugriffe wurden gesperrt.";lockout.classList.remove("hidden");finish(0);setTimeout(()=>{if(!ended)newTerminal();},2100);}
   else feedback.textContent=match+" Zeichen an der richtigen Position. Noch "+tries+" Versuche.";
  }
