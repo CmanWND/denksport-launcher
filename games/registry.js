@@ -778,7 +778,7 @@ const lockpicking=make("lockpicking","Ödland-Schlossknacker","Abenteuer","⚿",
  start();
 });
 const waterSort=make("waterSort","Farbfluss","Logik","🧪","#426078","Sortiere die Flüssigkeiten, bis jede Farbe in einem eigenen Reagenzglas ist.",(root,{finish})=>{
- shell(root,"Farbfluss","Wähle ein gefülltes Glas und tippe anschließend auf ein markiertes Zielglas. Es wird jeweils der ganze zusammenhängende Farbblock umgefüllt.",'<div class="ws-top"><div class="ws-stat"><small>LEVEL</small><b id="wsRound">1</b></div><div class="ws-stat"><small>ZÜGE</small><b id="wsMoves">0</b></div><div class="ws-stat"><small>FARBEN</small><b id="wsColors">3</b></div></div><div class="ws-legend"><span><i class="ws-dot source"></i>Ausgewählt</span><span><i class="ws-dot target"></i>Mögliches Ziel</span></div><div class="ws-tubes" id="wsTubes" aria-label="Reagenzgläser"></div><p class="game-status ws-status" id="wsStatus" aria-live="polite">Tippe auf ein gefülltes Glas, um es auszuwählen.</p><div class="ws-actions"><button class="secondary" id="wsUndo" type="button">↶ Rückgängig</button><button class="secondary" id="wsRestart" type="button">↻ Rätsel neu starten</button></div>');
+ shell(root,"Farbfluss","Wähle ein gefülltes Glas und tippe anschließend auf ein markiertes Zielglas. Du bewegst immer nur eine einzelne oberste Farbschicht pro Zug.",'<div class="ws-top"><div class="ws-stat"><small>LEVEL</small><b id="wsRound">1</b></div><div class="ws-stat"><small>ZÜGE</small><b id="wsMoves">0</b></div><div class="ws-stat"><small>FARBEN</small><b id="wsColors">3</b></div></div><div class="ws-legend"><span><i class="ws-dot source"></i>Ausgewählt</span><span><i class="ws-dot target"></i>Mögliches Ziel</span></div><div class="ws-tubes" id="wsTubes" aria-label="Reagenzgläser"></div><p class="game-status ws-status" id="wsStatus" aria-live="polite">Tippe auf ein gefülltes Glas, um es auszuwählen.</p><div class="ws-actions"><button class="secondary" id="wsUndo" type="button">↶ Rückgängig</button><button class="secondary" id="wsRestart" type="button">↻ Rätsel neu starten</button></div>');
  const palette=["#f07855","#f0c45e","#55a7e8","#65c38e","#b58be8","#ed8db4"];
  let level=1,tubes=[],initial=[],selected=-1,moves=0,history=[],locked=false;
  const area=root.querySelector("#wsTubes"),status=root.querySelector("#wsStatus");
@@ -789,7 +789,7 @@ const waterSort=make("waterSort","Farbfluss","Logik","🧪","#426078","Sortiere 
   if(a===b||!src.length||dst.length>=capacity)return false;
   const color=src[src.length-1];
   if(dst.length&&dst[dst.length-1]!==color)return false;
-  while(src.length&&src[src.length-1]===color&&dst.length<capacity)dst.push(src.pop());
+  dst.push(src.pop());
   return true;
  }
  function legalTarget(a,b,state=tubes){
@@ -831,21 +831,17 @@ const waterSort=make("waterSort","Farbfluss","Logik","🧪","#426078","Sortiere 
  function startLevel(){
   const colorCount=Math.min(3+Math.floor((level-1)/2),6);
   const colors=palette.slice(0,colorCount);
-  tubes=colors.map(c=>Array(capacity).fill(c));tubes.push([],[]);
-  // Scramble only through legal pours: the generated puzzle is always lösbar.
-  let previous="";
-  for(let n=0;n<Math.min(90+level*12,220);n++){
-   const options=[];
-   for(let a=0;a<tubes.length;a++)for(let b=0;b<tubes.length;b++){
-    if(!legalTarget(a,b))continue;
-    const key=a+":"+b,reverse=b+":"+a;
-    if(key===previous||reverse===previous)continue;
-    options.push([a,b]);
-   }
-   if(!options.length)break;
-   const [a,b]=options[Math.floor(Math.random()*options.length)];
-   pour(tubes,a,b);previous=b+":"+a;
+  // Jede Farbe liegt viermal vor; die einzelnen Schichten werden gemischt verteilt.
+  // So startet das Rätsel mit echten gemischten Gläsern statt ganzen Farbblöcken.
+  const bag=colors.flatMap(c=>Array(capacity).fill(c));
+  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+  let mixed=false;
+  for(let attempt=0;attempt<100&&!mixed;attempt++){
+   const shuffled=shuffle(bag.slice());
+   tubes=Array.from({length:colorCount},(_,i)=>shuffled.slice(i*capacity,(i+1)*capacity));
+   mixed=tubes.every(t=>!t.every(c=>c===t[0]));
   }
+  tubes.push([],[]);
   initial=clone(tubes);moves=0;history=[];selected=-1;locked=false;
   root.querySelector("#wsRound").textContent=level;
   root.querySelector("#wsColors").textContent=colorCount;
