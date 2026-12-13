@@ -85,64 +85,172 @@ const sudoku=make("sudoku","Sudoku","Logik & Rätsel","🔢","#34465a","Fülle d
  };
  generate();
 });
-const crossword=make("crossword","Kreuzworträtsel","Sprache","📝","#493b55","Finde die Wörter anhand ihrer Hinweise.",(root,{finish})=>{
- shell(root,"Kreuzworträtsel","Wähle die Komplexität und trage die gesuchten Wörter ein. Schwierige Rätsel bringen mehr Punkte.",'<div class="puzzle-controls"><label>Komplexität <select id="crosswordDifficulty"><option value="easy">Leicht · 3 Wörter · 200 Punkte</option><option value="normal" selected>Normal · 5 Wörter · 400 Punkte</option><option value="hard">Schwer · 7 Wörter · 650 Punkte</option></select></label><button class="secondary" id="crosswordNew">Neues Rätsel</button></div><div class="crossword-board" id="crosswordBoard"></div><p class="game-status" id="crosswordStatus">Löse alle Wörter anhand der Hinweise.</p><button class="primary" id="crosswordCheck">Lösung prüfen</button>');
- const puzzles={
-  easy:[
-   {word:"LAMPE",clue:"Spendet Licht im Zimmer."},
-   {word:"APFEL",clue:"Rundes Obst, oft rot oder grün."},
-   {word:"STUHL",clue:"Darauf sitzt man."}
-  ],
-  normal:[
-   {word:"GARTEN",clue:"Hier wachsen Blumen und Gemüse."},
-   {word:"FENSTER",clue:"Durchblick nach draußen."},
-   {word:"KIRCHE",clue:"Ein Gebäude für Gottesdienste."},
-   {word:"KUCHEN",clue:"Süßes Gebäck zum Kaffee."},
-   {word:"BRILLE",clue:"Hilft beim Sehen."}
-  ],
-  hard:[
-   {word:"SCHLUESSEL",clue:"Damit öffnet man ein Schloss."},
-   {word:"KALENDER",clue:"Zeigt Tage, Wochen und Monate."},
-   {word:"ABENTEUER",clue:"Eine spannende Unternehmung."},
-   {word:"KUEHLSCHRANK",clue:"Hält Lebensmittel kalt."},
-   {word:"BIBLIOTHEK",clue:"Hier kann man Bücher ausleihen."},
-   {word:"REGENBOGEN",clue:"Bunte Farben am Himmel nach Regen."},
-   {word:"WANDERUNG",clue:"Längere Strecke zu Fuß in der Natur."}
-  ]
- };
- let current=[],inputs=[],ended=false;
- function generate(){
-  const count={easy:3,normal:5,hard:7}[root.querySelector("#crosswordDifficulty").value];const pool=Object.values(puzzles).flat();current=pool.slice().sort(()=>Math.random()-.5).slice(0,count);inputs=[];ended=false;
-  const board=root.querySelector("#crosswordBoard");board.innerHTML="";
-  current.forEach((entry,index)=>{
-   const row=document.createElement("div");row.className="crossword-entry";
-   const clue=document.createElement("label");clue.className="crossword-clue";clue.textContent=(index+1)+". "+entry.clue;
-   const slots=document.createElement("div");slots.className="crossword-slots";
-   const fields=[];
-   [...entry.word].forEach((letter,pos)=>{
-    const input=document.createElement("input");input.maxLength=1;input.autocomplete="off";input.className="crossword-letter";input.setAttribute("aria-label","Wort "+(index+1)+", Buchstabe "+(pos+1));
-    input.addEventListener("input",()=>{input.value=input.value.toLocaleUpperCase("de-DE").replace(/[^A-Z]/g,"").slice(-1);});
-    input.addEventListener("keydown",e=>{if(e.key==="Backspace"&&!input.value){fields[pos-1]?.focus();}else if(e.key.length===1&&/[a-zA-Z]/.test(e.key)){setTimeout(()=>fields[pos+1]?.focus(),0);}});
-    fields.push(input);inputs.push(input);slots.appendChild(input);
-   });
-   row.appendChild(clue);row.appendChild(slots);board.appendChild(row);
-  });
-  root.querySelector("#crosswordStatus").textContent=current.length+" Wörter warten auf dich.";
+const crossword=make("crossword","Kreuzworträtsel","Sprache","📝","#493b55","Ein echtes Kreuzworträtsel: Wörter kreuzen sich in einem gemeinsamen Gitter.",(root,{finish})=>{
+ shell(root,"Kreuzworträtsel","Fülle das gemeinsame Rätselgitter. Waagerechte und senkrechte Wörter teilen sich Buchstaben.",'<div class="puzzle-controls"><label>Komplexität <select id="crosswordDifficulty"><option value="easy">Leicht · 5 Wörter</option><option value="normal" selected>Normal · 7 Wörter</option><option value="hard">Schwer · 9 Wörter</option></select></label><button class="secondary" id="crosswordNew">Neues Rätsel</button></div><div class="cw-layout"><div class="crossword-board" id="crosswordBoard" role="group" aria-label="Kreuzworträtselgitter"></div><div class="cw-clues"><section><h3>Waagerecht</h3><div id="crosswordAcross"></div></section><section><h3>Senkrecht</h3><div id="crosswordDown"></div></section></div></div><p class="game-status" id="crosswordStatus">Wähle einen Hinweis oder ein Feld und trage die Buchstaben ein.</p><div class="cw-actions"><button class="secondary" id="crosswordReveal">Buchstaben zeigen</button><button class="primary" id="crosswordCheck">Lösung prüfen</button></div>');
+ const bank=[
+  {w:"PLANET",c:"Himmelskörper auf einer Umlaufbahn um einen Stern."},{w:"KOMPASS",c:"Zeigt zuverlässig die Himmelsrichtungen."},{w:"BRUECKE",c:"Verbindet zwei Ufer oder getrennte Wege."},{w:"GARTEN",c:"Hier wachsen Blumen, Kräuter und Gemüse."},{w:"KAMERA",c:"Gerät zum Aufnehmen von Bildern."},{w:"SCHNECKE",c:"Weichtier, das sein Haus meist mit sich trägt."},{w:"GALAXIE",c:"Riesige Ansammlung aus Sternen und Gas."},{w:"KALENDER",c:"Ordnet Tage, Wochen und Monate."},{w:"ABENTEUER",c:"Erlebnisreiche und oft unerwartete Unternehmung."},{w:"BIBLIOTHEK",c:"Ort, an dem Bücher ausgeliehen werden."},{w:"REGENBOGEN",c:"Farbiges Lichtband am Himmel."},{w:"WANDERUNG",c:"Längere Strecke, die man zu Fuß zurücklegt."},{w:"ALGORITHMUS",c:"Eindeutige Schrittfolge zur Lösung eines Problems."},{w:"FREQUENZ",c:"Anzahl der Wiederholungen pro Zeiteinheit."},{w:"SYMMETRIE",c:"Ausgewogenes Verhältnis entsprechender Teile."},{w:"THERMIK",c:"Aufsteigende warme Luft, die Segelflieger nutzen."},{w:"KATALYSATOR",c:"Beschleunigt eine chemische Reaktion."},{w:"KOORDINATE",c:"Zahlenwert zur Bestimmung einer Position."},{w:"RESILIENZ",c:"Psychische Widerstandskraft gegenüber Belastungen."},{w:"KRYPTON",c:"Edelgas mit dem Elementsymbol Kr."},{w:"MOSAIK",c:"Bild aus vielen kleinen Steinchen oder Teilen."},{w:"VEKTOR",c:"Mathematische Größe mit Betrag und Richtung."},{w:"SYNTAX",c:"Regeln für den Aufbau gültiger Ausdrücke."},{w:"OZEAN",c:"Sehr großes zusammenhängendes Meer."},{w:"QUARZ",c:"Häufiges Mineral, oft Bestandteil von Gestein."},{w:"IMPULS",c:"Kurzer Anstoß oder entscheidender Denkanstoß."},{w:"MODUL",c:"Eigenständiger Baustein eines größeren Systems."},{w:"VOLUMEN",c:"Räumlicher Inhalt eines Körpers."},{w:"KONTEXT",c:"Zusammenhang, in dem eine Aussage steht."},{w:"DYNAMIK",c:"Lehre von Kräften und Bewegungen."},{w:"PRISMA",c:"Körper, der Licht brechen kann."},{w:"MATRIX",c:"Rechteckiges Schema aus Zeilen und Spalten."}
+ ];
+ const size=17,mid=8;
+ let grid=[],entries=[],cells=[],active=null,ended=false,solved=false;
+ const shuffle=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+ function canPlace(word,x,y,dir,g){
+  let crosses=0;
+  for(let k=0;k<word.length;k++){
+   const xx=x+(dir==="across"?k:0),yy=y+(dir==="down"?k:0);
+   if(xx<1||yy<1||xx>=size-1||yy>=size-1)return -1;
+   const old=g[yy][xx];
+   if(old&&old.letter!==word[k])return -1;
+   if(old){if(old.letter===word[k])crosses++;continue;}
+   const sides=dir==="across"?[[xx,yy-1],[xx,yy+1]]:[[xx-1,yy],[xx+1,yy]];
+   if(sides.some(([sx,sy])=>g[sy][sx]))return -1;
+  }
+  const bx=x+(dir==="across"?-1:0),by=y+(dir==="down"?-1:0);
+  const ax=x+(dir==="across"?word.length:0),ay=y+(dir==="down"?word.length:0);
+  if(g[by]?.[bx]||g[ay]?.[ax])return -1;
+  return crosses;
  }
- root.querySelector("#crosswordNew").onclick=generate;root.querySelector("#crosswordDifficulty").onchange=generate;
+ function place(word,clue,x,y,dir,g,list){
+  const entry={word,clue,x,y,dir,number:0};
+  for(let k=0;k<word.length;k++){
+   const xx=x+(dir==="across"?k:0),yy=y+(dir==="down"?k:0);
+   if(!g[yy][xx])g[yy][xx]={letter:word[k],entries:[]};
+   g[yy][xx].entries.push(entry);
+  }
+  list.push(entry);
+ }
+ function build(){
+  const wanted={easy:5,normal:7,hard:9}[root.querySelector("#crosswordDifficulty").value];
+  let best=null;
+  for(let attempt=0;attempt<80;attempt++){
+   const g=Array.from({length:size},()=>Array(size).fill(null)),list=[];
+   const pool=shuffle(bank);
+   const first=pool.shift();
+   place(first.w,first.c,mid-Math.floor(first.w.length/2),mid,"across",g,list);
+   while(list.length<wanted&&pool.length){
+    let options=[];
+    for(let pi=0;pi<pool.length;pi++){
+     const item=pool[pi];
+     for(const existing of list){
+      const dir=existing.dir==="across"?"down":"across";
+      for(let a=0;a<item.w.length;a++)for(let b=0;b<existing.word.length;b++){
+       if(item.w[a]!==existing.word[b])continue;
+       const x=existing.x+(existing.dir==="across"?b:0)-(dir==="across"?a:0);
+       const y=existing.y+(existing.dir==="down"?b:0)-(dir==="down"?a:0);
+       const score=canPlace(item.w,x,y,dir,g);
+       if(score>0)options.push({pi,item,x,y,dir,score,rank:score*10+Math.random()*5});
+      }
+     }
+    }
+    if(!options.length)break;
+    options.sort((a,b)=>b.rank-a.rank);
+    const chosen=options[0];
+    place(chosen.item.w,chosen.item.c,chosen.x,chosen.y,chosen.dir,g,list);
+    pool.splice(chosen.pi,1);
+   }
+   const intersections=Object.values(g.flat().filter(Boolean)).length;
+   const crossCount=g.flat().filter(cell=>cell&&cell.entries.length>1).length;
+   const candidate={g,list,quality:list.length*100+crossCount};
+   if(!best||candidate.quality>best.quality)best=candidate;
+   if(list.length===wanted&&crossCount>=wanted-1)break;
+  }
+  return best;
+ }
+ function render(){
+  const built=build();grid=built.g;entries=built.list;cells=[];
+  entries.sort((a,b)=>a.y-b.y||a.x-b.x);
+  let num=0;
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+   const cell=grid[y][x];if(!cell)continue;
+   const starts=entries.filter(e=>e.x===x&&e.y===y);
+   if(starts.length){num++;starts.forEach(e=>e.number=num);cell.number=num;}
+  }
+  const minX=Math.min(...grid.flatMap((row,y)=>row.map((v,x)=>v?x:size)));
+  const maxX=Math.max(...grid.flatMap(row=>row.map((v,x)=>v?x:-1)));
+  const minY=grid.findIndex(row=>row.some(Boolean));
+  const maxY=grid.length-1-grid.slice().reverse().findIndex(row=>row.some(Boolean));
+  const board=root.querySelector("#crosswordBoard");board.innerHTML="";
+  board.style.gridTemplateColumns="repeat("+(maxX-minX+1)+", minmax(0,1fr))";
+  board.style.gridTemplateRows="repeat("+(maxY-minY+1)+", minmax(0,1fr))";
+  board.style.setProperty("--cw-cols",maxX-minX+1);
+  board.style.aspectRatio=(maxX-minX+1)+"/"+(maxY-minY+1);
+  for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+   const data=grid[y][x],sq=document.createElement("div");
+   sq.className="cw-cell"+(data?"":" cw-black");
+   if(data){
+    if(data.number){const n=document.createElement("span");n.className="cw-number";n.textContent=data.number;sq.appendChild(n);}
+    const input=document.createElement("input");input.maxLength=1;input.autocomplete="off";input.spellcheck=false;input.setAttribute("aria-label","Gitterfeld "+(x-minX+1)+", "+(y-minY+1));
+    input.addEventListener("focus",()=>{const options=data.entries;if(!active||!options.includes(active))active=options[0];highlight();});
+    input.addEventListener("click",()=>{if(data.entries.length>1&&active&&data.entries.includes(active)){active=data.entries[(data.entries.indexOf(active)+1)%data.entries.length];highlight();}});
+    input.addEventListener("input",()=>{input.value=input.value.toLocaleUpperCase("de-DE").replace(/[^A-Z]/g,"").slice(-1);if(input.value)focusNext(x,y,1);});
+    input.addEventListener("keydown",e=>{
+     if(e.key==="Backspace"&&!input.value){e.preventDefault();focusNext(x,y,-1);}
+     else if(e.key==="ArrowRight"){e.preventDefault();focusCell(x+1,y);}
+     else if(e.key==="ArrowLeft"){e.preventDefault();focusCell(x-1,y);}
+     else if(e.key==="ArrowDown"){e.preventDefault();focusCell(x,y+1);}
+     else if(e.key==="ArrowUp"){e.preventDefault();focusCell(x,y-1);}
+    });
+    sq.appendChild(input);cells.push({x,y,input,data});
+   }
+   board.appendChild(sq);
+  }
+  function clueList(dir,id){
+   const host=root.querySelector(id);host.innerHTML="";
+   entries.filter(e=>e.dir===dir).sort((a,b)=>a.number-b.number).forEach(e=>{
+    const b=document.createElement("button");b.type="button";b.className="cw-clue";b.textContent=e.number+". "+e.clue+" ("+e.word.length+")";
+    b.addEventListener("click",()=>{active=e;highlight();focusCell(e.x,e.y);});
+    host.appendChild(b);
+   });
+  }
+  clueList("across","#crosswordAcross");clueList("down","#crosswordDown");
+  function focusCell(x,y){const found=cells.find(c=>c.x===x&&c.y===y);if(found)found.input.focus();}
+  function focusNext(x,y,step){
+   if(!active)return;
+   const pos=active.word.split("").map((_,k)=>({x:active.x+(active.dir==="across"?k:0),y:active.y+(active.dir==="down"?k:0)}));
+   const idx=pos.findIndex(p=>p.x===x&&p.y===y),target=pos[idx+step];
+   if(target)focusCell(target.x,target.y);
+  }
+  function highlight(){
+   cells.forEach(c=>{const el=c.input.parentElement;el.classList.toggle("cw-active",!!active&&active.word.split("").some((_,k)=>c.x===active.x+(active.dir==="across"?k:0)&&c.y===active.y+(active.dir==="down"?k:0)));});
+   root.querySelectorAll(".cw-clue").forEach((b)=>b.classList.remove("selected"));
+   const clueButtons=[...root.querySelectorAll(".cw-clue")];
+   const idx=entries.filter(e=>e.dir===active?.dir).sort((a,b)=>a.number-b.number).indexOf(active);
+   const selected=clueButtons.filter(b=>b.textContent.startsWith((active?.number||0)+"."));
+   selected.forEach(b=>b.classList.add("selected"));
+  }
+  active=entries[0];highlight();
+  return {focusCell};
+ }
+ let navigation=null;
+ function start(){
+  ended=false;solved=false;
+  root.querySelector("#crosswordCheck").disabled=false;
+  root.querySelector("#crosswordReveal").disabled=false;
+  navigation=render();
+  root.querySelector("#crosswordStatus").textContent=entries.length+" Wörter kreuzen sich im Gitter. Wähle einen Hinweis.";
+ }
+ root.querySelector("#crosswordNew").onclick=start;
+ root.querySelector("#crosswordDifficulty").onchange=start;
  root.querySelector("#crosswordCheck").onclick=()=>{
   if(ended)return;
-  let total=0,correct=0,offset=0;
-  current.forEach(entry=>{const typed=inputs.slice(offset,offset+entry.word.length).map(i=>i.value.toUpperCase()).join("");total+=entry.word.length;for(let i=0;i<entry.word.length;i++)if(typed[i]===entry.word[i])correct++;offset+=entry.word.length;});
-  if(correct!==total){root.querySelector("#crosswordStatus").textContent=correct+" von "+total+" Buchstaben stimmen. Prüfe die Hinweise!";return;}
-  ended=true;inputs.forEach(i=>i.disabled=true);
-  const points={easy:200,normal:400,hard:650}[root.querySelector("#crosswordDifficulty").value];
-  root.querySelector("#crosswordStatus").textContent="Ausgezeichnet! Alle "+current.length+" Wörter gefunden · Neues Rätsel folgt …";
-  finish(points);setTimeout(generate,900);
+  const wrong=cells.filter(c=>c.input.value.toUpperCase()!==c.data.letter);
+  if(wrong.length){
+   wrong.forEach(c=>{c.input.parentElement.classList.add("cw-wrong");setTimeout(()=>c.input.parentElement.classList.remove("cw-wrong"),850);});
+   root.querySelector("#crosswordStatus").textContent=wrong.length+" Felder sind noch nicht richtig. Beachte die Kreuzungen!";
+   return;
+  }
+  ended=true;cells.forEach(c=>c.input.disabled=true);
+  root.querySelector("#crosswordStatus").textContent="Perfekt! Alle waagerechten und senkrechten Wörter stimmen.";
+  root.querySelector("#crosswordCheck").disabled=true;
+  root.querySelector("#crosswordReveal").disabled=true;
+  finish(({easy:200,normal:400,hard:650}[root.querySelector("#crosswordDifficulty").value]));
  };
- generate();
+ root.querySelector("#crosswordReveal").onclick=()=>{
+  if(ended)return;
+  cells.forEach(c=>c.input.value=c.data.letter);
+  root.querySelector("#crosswordStatus").textContent="Lösung eingeblendet. Prüfe das ausgefüllte Gitter.";
+ };
+ start();
 });
-
 const pairs=make("pairs","Paare finden","Gedächtnis","🃏","#3c3458","Finde alle zusammengehörenden Kartenpaare.",(root,{finish})=>{
  shell(root,"Paare finden","Decke immer zwei Karten auf und finde alle acht Paare.",'<div class="scoreline">Züge <b id="pairMoves">0</b> · Paare <b id="pairFound">0 / 8</b></div><div class="pair-grid" id="pairGrid"></div><p class="game-status" id="pairStatus">Finde die passenden Paare.</p><button class="primary" id="pairStart">Neu mischen</button>');
  const symbols=["🍋","🚀","🐙","🎸","🌻","🍕","🦊","⚽"];
