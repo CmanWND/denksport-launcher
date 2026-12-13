@@ -778,20 +778,91 @@ const lockpicking=make("lockpicking","Ödland-Schlossknacker","Abenteuer","⚿",
  start();
 });
 const waterSort=make("waterSort","Farbfluss","Logik","🧪","#426078","Sortiere die Flüssigkeiten, bis jede Farbe in einem eigenen Reagenzglas ist.",(root,{finish})=>{
- shell(root,"Farbfluss","Tippe ein Glas an und danach ein anderes. Du kannst nur auf leere Gläser oder dieselbe obere Farbe gießen.",'<div class="ws-meta">LEVEL <b id="wsRound">1</b> · ZÜGE <b id="wsMoves">0</b></div><div class="ws-tubes" id="wsTubes"></div><p class="game-status" id="wsStatus">Sortiere jede Farbe in ein eigenes Glas.</p><div class="ws-actions"><button class="secondary" id="wsUndo">Zug rückgängig</button><button class="secondary" id="wsRestart">Neu mischen</button></div>');
- const colors=["#e76f51","#e9c46a","#4d96d1","#65b889","#b07acb","#ed8bb3"];
- let round=0,tubes=[],selected=-1,moves=0,history=[],locked=false;
+ shell(root,"Farbfluss","Wähle ein gefülltes Glas und tippe anschließend auf ein markiertes Zielglas. Es wird jeweils der ganze zusammenhängende Farbblock umgefüllt.",'<div class="ws-top"><div class="ws-stat"><small>LEVEL</small><b id="wsRound">1</b></div><div class="ws-stat"><small>ZÜGE</small><b id="wsMoves">0</b></div><div class="ws-stat"><small>FARBEN</small><b id="wsColors">3</b></div></div><div class="ws-legend"><span><i class="ws-dot source"></i>Ausgewählt</span><span><i class="ws-dot target"></i>Mögliches Ziel</span></div><div class="ws-tubes" id="wsTubes" aria-label="Reagenzgläser"></div><p class="game-status ws-status" id="wsStatus" aria-live="polite">Tippe auf ein gefülltes Glas, um es auszuwählen.</p><div class="ws-actions"><button class="secondary" id="wsUndo" type="button">↶ Rückgängig</button><button class="secondary" id="wsRestart" type="button">↻ Rätsel neu starten</button></div>');
+ const palette=["#f07855","#f0c45e","#55a7e8","#65c38e","#b58be8","#ed8db4"];
+ let level=1,tubes=[],initial=[],selected=-1,moves=0,history=[],locked=false;
  const area=root.querySelector("#wsTubes"),status=root.querySelector("#wsStatus");
  const clone=a=>a.map(t=>t.slice());
- function pour(state,a,b){const src=state[a],dst=state[b];if(a===b||!src.length||dst.length>=4)return false;const color=src[src.length-1];if(dst.length&&dst[dst.length-1]!==color)return false;let count=0;while(src.length&&src[src.length-1]===color&&dst.length<4){dst.push(src.pop());count++;}return count>0;}
- function start(){round++;const base=colors.slice(0,Math.min(3+Math.floor((round-1)/3),6));tubes=base.map(c=>Array(4).fill(c));tubes.push([],[]);for(let i=0;i<120+round*8;i++){const valid=[];for(let a=0;a<tubes.length;a++)for(let b=0;b<tubes.length;b++){const cp=clone(tubes);if(pour(cp,a,b))valid.push([a,b]);}if(valid.length){const [a,b]=valid[Math.floor(Math.random()*valid.length)];pour(tubes,a,b);}}
-  selected=-1;moves=0;history=[];locked=false;root.querySelector("#wsRound").textContent=round;render();status.textContent="Sortiere die Flüssigkeiten nach Farben.";
+ const capacity=4;
+ function pour(state,a,b){
+  const src=state[a],dst=state[b];
+  if(a===b||!src.length||dst.length>=capacity)return false;
+  const color=src[src.length-1];
+  if(dst.length&&dst[dst.length-1]!==color)return false;
+  while(src.length&&src[src.length-1]===color&&dst.length<capacity)dst.push(src.pop());
+  return true;
  }
- function render(){root.querySelector("#wsMoves").textContent=moves;area.innerHTML=tubes.map((tube,i)=>'<button type="button" class="ws-tube '+(selected===i?"selected":"")+'" data-tube="'+i+'" aria-label="Reagenzglas '+(i+1)+'"><span class="ws-liquid">'+tube.map(c=>'<i style="background:'+c+'"></i>').join("")+'</span></button>').join("");area.querySelectorAll("button").forEach(b=>b.onclick=()=>tap(+b.dataset.tube));}
- function tap(i){if(locked)return;if(selected<0){if(!tubes[i].length)return;selected=i;render();return;}if(selected===i){selected=-1;render();return;}const before=clone(tubes);if(pour(tubes,selected,i)){history.push(before);moves++;selected=-1;render();if(tubes.every(t=>!t.length||(t.length===4&&t.every(c=>c===t[0])))){locked=true;const pts=180+round*45+Math.max(0,100-moves)*2;status.textContent="Perfekt sortiert! +"+pts+" Punkte. Neues Level folgt …";finish(pts);setTimeout(start,1000);}else status.textContent="Gut gegossen. Weiter sortieren.";}else{selected=tubes[i].length?i:-1;render();status.textContent="Dorthin passt diese Farbe nicht.";}}
- root.querySelector("#wsUndo").onclick=()=>{if(locked||!history.length)return;tubes=history.pop();moves=Math.max(0,moves-1);selected=-1;render();status.textContent="Letzter Zug zurückgenommen.";};
- root.querySelector("#wsRestart").onclick=()=>{if(!locked)start();};
- start();
+ function legalTarget(a,b,state=tubes){
+  return a!==b&&state[a]?.length>0&&state[b]?.length<capacity&&(!state[b].length||state[b][state[b].length-1]===state[a][state[a].length-1]);
+ }
+ function solved(){
+  return tubes.every(t=>t.length===0||(t.length===capacity&&t.every(c=>c===t[0])));
+ }
+ function render(){
+  root.querySelector("#wsMoves").textContent=moves;
+  root.querySelector("#wsUndo").disabled=!history.length||locked;
+  area.innerHTML=tubes.map((tube,i)=>{
+   const source=selected===i,can=selected>=0&&legalTarget(selected,i);
+   const segments=tube.map((color,n)=>'<i class="ws-segment" style="--liquid:'+color+'"><span></span></i>').join("");
+   return '<button type="button" class="ws-tube '+(source?"selected":"")+(can?" can-target":"")+(tube.length?"":" empty")+'" data-tube="'+i+'" aria-label="Glas '+(i+1)+', '+tube.length+' von 4 Schichten'+(source?", ausgewählt":can?", mögliches Ziel":"")+'" aria-pressed="'+source+'"><span class="ws-glass"><span class="ws-liquid">'+segments+'</span></span><b class="ws-tube-label">'+(i+1)+'</b></button>';
+  }).join("");
+  area.querySelectorAll(".ws-tube").forEach(b=>b.onclick=()=>tap(Number(b.dataset.tube)));
+ }
+ function tap(i){
+  if(locked)return;
+  if(selected<0){
+   if(!tubes[i].length){status.textContent="Dieses Glas ist leer. Wähle zuerst ein gefülltes Glas.";return;}
+   selected=i;status.textContent="Glas "+(i+1)+" ausgewählt. Die möglichen Zielgläser sind markiert.";render();return;
+  }
+  if(i===selected){selected=-1;status.textContent="Auswahl aufgehoben. Wähle ein gefülltes Glas.";render();return;}
+  if(legalTarget(selected,i)){
+   history.push(clone(tubes));pour(tubes,selected,i);moves++;selected=-1;
+   if(solved()){
+    locked=true;render();const points=Math.max(150,300+level*55-Math.max(0,moves-level*5)*4);
+    status.textContent="Geschafft! Alle Farben sind sortiert. +"+points+" Punkte.";
+    finish(points);setTimeout(()=>{if(!root.isConnected)return;level++;startLevel();},1500);
+   }else{status.textContent="Gut! Wähle das nächste Glas.";render();}
+   return;
+  }
+  if(tubes[i].length){selected=i;status.textContent="Glas "+(i+1)+" ausgewählt. Markierte Gläser sind mögliche Ziele.";}
+  else status.textContent="Hier kannst du nicht hineingießen. Wähle ein markiertes Zielglas.";
+  render();
+ }
+ function startLevel(){
+  const colorCount=Math.min(3+Math.floor((level-1)/2),6);
+  const colors=palette.slice(0,colorCount);
+  tubes=colors.map(c=>Array(capacity).fill(c));tubes.push([],[]);
+  // Scramble only through legal pours: the generated puzzle is always lösbar.
+  let previous="";
+  for(let n=0;n<Math.min(90+level*12,220);n++){
+   const options=[];
+   for(let a=0;a<tubes.length;a++)for(let b=0;b<tubes.length;b++){
+    if(!legalTarget(a,b))continue;
+    const key=a+":"+b,reverse=b+":"+a;
+    if(key===previous||reverse===previous)continue;
+    options.push([a,b]);
+   }
+   if(!options.length)break;
+   const [a,b]=options[Math.floor(Math.random()*options.length)];
+   pour(tubes,a,b);previous=b+":"+a;
+  }
+  initial=clone(tubes);moves=0;history=[];selected=-1;locked=false;
+  root.querySelector("#wsRound").textContent=level;
+  root.querySelector("#wsColors").textContent=colorCount;
+  status.textContent="Tippe ein gefülltes Glas an. Danach werden passende Zielgläser deutlich markiert.";
+  render();
+ }
+ root.querySelector("#wsUndo").onclick=()=>{
+  if(locked||!history.length)return;
+  tubes=history.pop();moves=Math.max(0,moves-1);selected=-1;
+  status.textContent="Letzter Zug wurde zurückgenommen.";render();
+ };
+ root.querySelector("#wsRestart").onclick=()=>{
+  if(locked)return;
+  tubes=clone(initial);moves=0;history=[];selected=-1;
+  status.textContent="Rätsel zurückgesetzt. Du kannst es erneut versuchen.";render();
+ };
+ startLevel();
 });
 const blockPuzzle=make("blockPuzzle","Blockwerk","Logik","▦","#526044","Greife eine Form und ziehe sie auf das Raster.",(root,{finish})=>{
  shell(root,"Blockwerk","Ziehe die Formen direkt auf das Spielfeld. Die markierten Felder zeigen vor dem Ablegen die Vorschau. Volle Reihen und Spalten verschwinden.",'<div class="bp-meta">PUNKTE <b id="bpScore">0</b> · RUNDE <b id="bpRound">1</b></div><div class="bp-board-wrap"><div class="bp-board" id="bpBoard" role="grid" aria-label="8 mal 8 Spielfeld"></div></div><div class="bp-tray-label">FORMEN GREIFEN UND ZIEHEN</div><div class="bp-pieces" id="bpPieces"></div><p class="game-status" id="bpStatus">Greife eine Form und ziehe sie auf ein freies Feld.</p><button class="secondary" id="bpCancel" type="button">Auswahl aufheben</button>');
